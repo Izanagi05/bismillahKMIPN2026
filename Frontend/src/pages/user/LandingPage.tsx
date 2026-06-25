@@ -1,0 +1,708 @@
+import { useState, useEffect } from "react";
+import {
+  Search, ArrowRight, Sparkles, Cpu, Zap, Globe, Users, Award,
+  BookOpen, Building2, ChevronRight, Star, TrendingUp, ExternalLink,
+  CheckCircle, MessageSquare, FlaskConical, Leaf, Wrench, Monitor,
+  HeartPulse, Lightbulb, Play
+} from "lucide-react";
+
+interface LandingPageProps {
+  onNavigate: (page: string, data?: any) => void;
+}
+
+const TYPING_PHRASES = [
+  "mesin pengupas nanas otomatis...",
+  "sistem monitoring kualitas air...",
+  "aplikasi manajemen UMKM...",
+  "robot sortir sampah berbasis AI...",
+  "alat deteksi dini penyakit tanaman...",
+];
+
+const FEATURED_PROJECTS = [
+  {
+    id: 1,
+    title: "AquaMonitor IoT",
+    desc: "Sistem monitoring kualitas air tambak berbasis IoT dan machine learning untuk prediksi kondisi air secara real-time.",
+    category: "Teknologi Pertanian",
+    campus: "Politeknik Negeri Bandung",
+    prodi: "Teknik Elektronika",
+    trl: 6,
+    tags: ["IoT", "ML", "Akuakultur"],
+    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop",
+    color: "from-blue-500 to-cyan-500",
+    rating: 4.9,
+    views: 2840,
+  },
+  {
+    id: 2,
+    title: "UMKMDigital Suite",
+    desc: "Platform manajemen terpadu untuk UMKM mencakup POS, inventori, laporan keuangan, dan marketplace terintegrasi.",
+    category: "Teknologi Bisnis",
+    campus: "Politeknik Elektronika Negeri Surabaya",
+    prodi: "Teknik Informatika",
+    trl: 7,
+    tags: ["Web App", "Mobile", "UMKM"],
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=250&fit=crop",
+    color: "from-purple-500 to-blue-500",
+    rating: 4.8,
+    views: 3210,
+  },
+  {
+    id: 3,
+    title: "CropScan AI",
+    desc: "Deteksi dini penyakit tanaman padi menggunakan computer vision dan deep learning dengan akurasi 94.7%.",
+    category: "AgriTech",
+    campus: "Politeknik Pertanian Negeri Samarinda",
+    prodi: "Teknologi Hasil Pertanian",
+    trl: 5,
+    tags: ["AI", "Computer Vision", "Pertanian"],
+    image: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&h=250&fit=crop",
+    color: "from-green-500 to-teal-500",
+    rating: 4.7,
+    views: 1920,
+  },
+  {
+    id: 4,
+    title: "SmartWaste Sorter",
+    desc: "Robot pemilah sampah otomatis berbasis conveyor dengan klasifikasi sampah menggunakan YOLO v8.",
+    category: "Lingkungan",
+    campus: "Politeknik Manufaktur Negeri Bandung",
+    prodi: "Teknik Mekatronika",
+    trl: 5,
+    tags: ["Robotik", "AI", "Lingkungan"],
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=250&fit=crop",
+    color: "from-orange-500 to-red-500",
+    rating: 4.6,
+    views: 1650,
+  },
+  {
+    id: 5,
+    title: "MediCheck Pro",
+    desc: "Sistem triase digital berbasis AI untuk puskesmas dan klinik dengan rekam medis terintegrasi BPJS.",
+    category: "Kesehatan",
+    campus: "Politeknik Kesehatan Kemenkes Jakarta",
+    prodi: "Rekam Medis",
+    trl: 6,
+    tags: ["HealthTech", "AI", "BPJS"],
+    image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&h=250&fit=crop",
+    color: "from-rose-500 to-pink-500",
+    rating: 4.8,
+    views: 2100,
+  },
+  {
+    id: 6,
+    title: "EnerSolar MPPT",
+    desc: "Kontroler MPPT adaptif untuk panel surya dengan efisiensi konversi 98.2% menggunakan algoritma P&O.",
+    category: "Energi Terbarukan",
+    campus: "Politeknik Negeri Semarang",
+    prodi: "Teknik Elektro",
+    trl: 6,
+    tags: ["Energi", "Elektronika", "MPPT"],
+    image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=400&h=250&fit=crop",
+    color: "from-yellow-500 to-orange-500",
+    rating: 4.7,
+    views: 1780,
+  },
+];
+
+const CATEGORIES = [
+  { icon: <Cpu size={22} />, label: "Teknologi & IT", count: 312, color: "bg-blue-50 text-blue-600 border-blue-100" },
+  { icon: <Leaf size={22} />, label: "AgriTech", count: 187, color: "bg-green-50 text-green-600 border-green-100" },
+  { icon: <Wrench size={22} />, label: "Manufaktur", count: 234, color: "bg-orange-50 text-orange-600 border-orange-100" },
+  { icon: <HeartPulse size={22} />, label: "Kesehatan", count: 145, color: "bg-rose-50 text-rose-600 border-rose-100" },
+  { icon: <Monitor size={22} />, label: "Digital Bisnis", count: 198, color: "bg-purple-50 text-purple-600 border-purple-100" },
+  { icon: <Zap size={22} />, label: "Energi Terbarukan", count: 89, color: "bg-yellow-50 text-yellow-600 border-yellow-100" },
+  { icon: <Globe size={22} />, label: "Lingkungan", count: 112, color: "bg-teal-50 text-teal-600 border-teal-100" },
+  { icon: <FlaskConical size={22} />, label: "Riset Terapan", count: 276, color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
+];
+
+const METRICS = [
+  { value: "142", label: "Politeknik", sub: "dari 34 provinsi", icon: <Building2 size={24} /> },
+  { value: "3.8K+", label: "Inovasi Aktif", sub: "siap dikolaborasikan", icon: <Lightbulb size={24} /> },
+  { value: "890+", label: "Kolaborasi", sub: "berhasil terjalin", icon: <Users size={24} /> },
+  { value: "98%", label: "Kepuasan", sub: "pengguna platform", icon: <Star size={24} /> },
+];
+
+const TRL_LABELS: Record<number, string> = {
+  1: "Prinsip Dasar",
+  2: "Konsep Teknologi",
+  3: "Bukti Konsep",
+  4: "Validasi Lab",
+  5: "Validasi Lingkungan",
+  6: "Demo Prototipe",
+  7: "Demo Sistem",
+  8: "Sistem Lengkap",
+  9: "Sistem Teruji",
+};
+
+export function LandingPage({ onNavigate }: LandingPageProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typingIdx, setTypingIdx] = useState(0);
+  const [typingText, setTypingText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [aiThinking, setAiThinking] = useState(false);
+
+  useEffect(() => {
+    const phrase = TYPING_PHRASES[typingIdx];
+    let timer: ReturnType<typeof setTimeout>;
+
+    if (!isDeleting && typingText.length < phrase.length) {
+      timer = setTimeout(() => setTypingText(phrase.slice(0, typingText.length + 1)), 60);
+    } else if (!isDeleting && typingText.length === phrase.length) {
+      timer = setTimeout(() => setIsDeleting(true), 2000);
+    } else if (isDeleting && typingText.length > 0) {
+      timer = setTimeout(() => setTypingText(typingText.slice(0, -1)), 30);
+    } else if (isDeleting && typingText.length === 0) {
+      setIsDeleting(false);
+      setTypingIdx((i) => (i + 1) % TYPING_PHRASES.length);
+    }
+
+    return () => clearTimeout(timer);
+  }, [typingText, isDeleting, typingIdx]);
+
+  const handleSearch = () => {
+    if (searchQuery.trim()) {
+      setAiThinking(true);
+      setTimeout(() => {
+        setAiThinking(false);
+        onNavigate("explore", { query: searchQuery });
+      }, 1200);
+    } else {
+      onNavigate("explore");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white" style={{ fontFamily: "'Inter', sans-serif" }}>
+      {/* Hero Section */}
+      <section className="relative pt-24 pb-20 overflow-hidden">
+        {/* Background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#EFF6FF] via-white to-[#F0FDFA]" />
+        <div className="absolute top-20 right-0 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl" />
+        <div className="absolute bottom-10 left-0 w-64 h-64 bg-teal-100/30 rounded-full blur-3xl" />
+
+        {/* Grid pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%231E3A8A' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E\")",
+        }} />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-4xl mx-auto">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1E3A8A]/8 border border-[#1E3A8A]/20 mb-8">
+              <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
+              <span className="text-[#1E3A8A] text-sm font-medium">Platform Inovasi Vokasi Nasional</span>
+            </div>
+
+            {/* Headline */}
+            <h1
+              className="mb-6 text-gray-900"
+              style={{
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontSize: "clamp(36px, 5vw, 64px)",
+                fontWeight: 800,
+                lineHeight: 1.1,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              Temukan Inovasi{" "}
+              <span className="relative">
+                <span className="relative z-10 bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] bg-clip-text text-transparent">
+                  Politeknik
+                </span>
+                <span className="absolute -bottom-1 left-0 right-0 h-3 bg-[#14B8A6]/20 rounded-full" />
+              </span>
+              <br />
+              yang Mengubah{" "}
+              <span className="bg-gradient-to-r from-[#14B8A6] to-[#0d9488] bg-clip-text text-transparent">
+                Dunia Nyata
+              </span>
+            </h1>
+
+            <p className="text-gray-500 mb-10 max-w-2xl mx-auto" style={{ fontSize: "18px", lineHeight: 1.7 }}>
+              InnoForge menghubungkan{" "}
+              <strong className="text-gray-700">3.800+ inovasi mahasiswa vokasi</strong>{" "}
+              dari 142 politeknik se-Indonesia dengan kebutuhan nyata masyarakat, UMKM, dan industri melalui kecerdasan buatan.
+            </p>
+
+            {/* AI Search Box */}
+            <div className="max-w-2xl mx-auto mb-6">
+              <div className="relative flex items-center bg-white rounded-2xl shadow-xl shadow-blue-100/50 border border-gray-200 p-2 hover:border-[#2563EB]/40 transition-colors group">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] mr-2 shrink-0">
+                  <Sparkles size={16} className="text-white" />
+                  <span className="text-white text-xs font-semibold hidden sm:block">VokaAI</span>
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  placeholder={`Cari: ${typingText}|`}
+                  className="flex-1 bg-transparent outline-none text-gray-700 placeholder-gray-400 text-sm py-2"
+                />
+                <button
+                  onClick={handleSearch}
+                  className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-medium hover:bg-[#1a3278] transition-colors flex items-center gap-2 shrink-0"
+                >
+                  {aiThinking ? (
+                    <div className="flex gap-1">
+                      {[0, 1, 2].map((i) => (
+                        <div
+                          key={i}
+                          className="w-1.5 h-1.5 rounded-full bg-white animate-bounce"
+                          style={{ animationDelay: `${i * 0.15}s` }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <Search size={14} />
+                      <span className="hidden sm:block">Cari</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Quick links */}
+            <div className="flex flex-wrap justify-center gap-2 mb-12">
+              {["Mesin Pertanian", "Aplikasi UMKM", "IoT Monitoring", "Robot Industri"].map((tag) => (
+                <button
+                  key={tag}
+                  onClick={() => { setSearchQuery(tag); onNavigate("explore", { query: tag }); }}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-gray-200 text-gray-600 hover:border-[#2563EB]/50 hover:text-[#2563EB] hover:bg-blue-50 transition-all"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+
+            {/* CTA Buttons */}
+            <div className="flex flex-wrap justify-center gap-4">
+              <button
+                onClick={() => onNavigate("explore")}
+                className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1E3A8A] text-white font-semibold hover:bg-[#1a3278] transition-all shadow-lg shadow-blue-900/20 hover:shadow-xl hover:shadow-blue-900/30 hover:-translate-y-0.5"
+              >
+                Jelajahi Inovasi
+                <ArrowRight size={16} />
+              </button>
+              {/* <button className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-white text-gray-700 font-semibold border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all">
+                <Play size={16} className="fill-current" />
+                Tonton Demo
+              </button> */}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Metrics Strip */}
+      <section className="py-10 bg-[#1E3A8A]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {METRICS.map((m, i) => (
+              <div key={i} className="text-center">
+                <div className="flex justify-center mb-2 text-[#14B8A6]">{m.icon}</div>
+                <div
+                  className="text-white"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "32px", fontWeight: 800, lineHeight: 1 }}
+                >
+                  {m.value}
+                </div>
+                <div className="text-blue-200 text-sm font-medium mt-1">{m.label}</div>
+                <div className="text-blue-300/70 text-xs mt-0.5">{m.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#14B8A6]/10 text-[#14B8A6] text-xs font-semibold uppercase tracking-wider mb-4">
+              Kategori Inovasi
+            </span>
+            <h2
+              className="text-gray-900"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
+            >
+              Jelajahi Berdasarkan Bidang
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {CATEGORIES.map((cat, i) => (
+              <button
+                key={i}
+                onClick={() => onNavigate("explore", { category: cat.label })}
+                className={`flex flex-col items-center gap-3 p-6 rounded-2xl border bg-white hover:shadow-md transition-all hover:-translate-y-1 group`}
+              >
+                <div className={`p-3 rounded-xl ${cat.color} border transition-transform group-hover:scale-110`}>
+                  {cat.icon}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-gray-800 text-center">{cat.label}</div>
+                  <div className="text-xs text-gray-400 text-center mt-0.5">{cat.count} proyek</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Projects */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between mb-12">
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full bg-[#1E3A8A]/8 text-[#1E3A8A] text-xs font-semibold uppercase tracking-wider mb-4">
+                Unggulan
+              </span>
+              <h2
+                className="text-gray-900"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
+              >
+                Inovasi Terpilih
+              </h2>
+              <p className="text-gray-500 mt-2">Proyek terbaik yang siap dikolaborasikan dengan industri</p>
+            </div>
+            <button
+              onClick={() => onNavigate("explore")}
+              className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-[#2563EB] hover:text-[#1E3A8A] transition-colors"
+            >
+              Lihat Semua <ChevronRight size={16} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FEATURED_PROJECTS.map((project) => (
+              <div
+                key={project.id}
+                onClick={() => onNavigate("project-detail", project)}
+                className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-blue-900/5 transition-all hover:-translate-y-1 cursor-pointer group"
+              >
+                {/* Image */}
+                <div className="relative h-48 overflow-hidden">
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = "none";
+                      target.parentElement!.style.background = `linear-gradient(135deg, var(--tw-gradient-stops))`;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                  <div className="absolute top-3 right-3">
+                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/90 backdrop-blur-sm text-xs font-semibold text-amber-600">
+                      <Star size={10} className="fill-amber-400 text-amber-400" />
+                      {project.rating}
+                    </div>
+                  </div>
+                  <div className="absolute bottom-3 left-3">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white bg-gradient-to-r ${project.color}`}>
+                      {project.category}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-5">
+                  <h3 className="text-gray-900 font-semibold mb-2 group-hover:text-[#2563EB] transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    {project.title}
+                  </h3>
+                  <p className="text-gray-500 text-sm leading-relaxed mb-4 line-clamp-2">{project.desc}</p>
+
+                  {/* Tags */}
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {project.tags.map((tag) => (
+                      <span key={tag} className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-xs font-medium">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Footer */}
+                  <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                    <div>
+                      <div className="text-xs text-gray-400">{project.campus}</div>
+                      <div className="text-xs font-medium text-gray-600 mt-0.5">{project.prodi}</div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <div className="flex items-center gap-1">
+                        {[...Array(9)].map((_, j) => (
+                          <div
+                            key={j}
+                            className={`h-1.5 w-1.5 rounded-full ${j < project.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`}
+                          />
+                        ))}
+                      </div>
+                      <div className="text-xs text-gray-400">TRL {project.trl}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* VokaAI Feature */}
+      <section className="py-20 bg-gradient-to-br from-[#1E3A8A] to-[#1e40af] overflow-hidden relative">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#2563EB]/30 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#14B8A6]/20 rounded-full blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs font-semibold uppercase tracking-wider mb-6">
+                <Sparkles size={12} className="text-[#14B8A6]" />
+                AI-Powered Matchmaking
+              </span>
+              <h2
+                className="text-white mb-6"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(28px, 3.5vw, 48px)", fontWeight: 700, lineHeight: 1.1 }}
+              >
+                Ceritakan Kebutuhan Anda,{" "}
+                <span className="text-[#14B8A6]">VokaAI Carikan Solusinya</span>
+              </h2>
+              <p className="text-blue-200 mb-8" style={{ fontSize: "17px", lineHeight: 1.7 }}>
+                VokaAI menggunakan semantic search dan vector database untuk mencocokkan kebutuhan Anda dengan inovasi mahasiswa yang paling relevan dari seluruh Indonesia.
+              </p>
+              <div className="space-y-4">
+                {[
+                  "Pencarian berbasis bahasa alami Bahasa Indonesia",
+                  "Rekomendasi proyek berdasarkan kemiripan semantik",
+                  "Alur fallback otomatis ke pengiriman tiket kebutuhan",
+                  "Routing cerdas ke kampus dan prodi yang relevan",
+                ].map((f, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-full bg-[#14B8A6] flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckCircle size={12} className="text-white" />
+                    </div>
+                    <span className="text-blue-100 text-sm">{f}</span>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => onNavigate("explore")}
+                className="mt-8 flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#14B8A6] text-white font-semibold hover:bg-[#0d9488] transition-all shadow-lg shadow-teal-900/30 hover:shadow-xl"
+              >
+                <Sparkles size={16} />
+                Coba VokaAI Sekarang
+              </button>
+            </div>
+
+            {/* Chat Demo */}
+            <div className="bg-white/10 backdrop-blur-sm rounded-3xl border border-white/20 p-6 shadow-2xl">
+              <div className="flex items-center gap-3 mb-4 pb-4 border-b border-white/10">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0d9488] flex items-center justify-center">
+                  <Sparkles size={14} className="text-white" />
+                </div>
+                <div>
+                  <div className="text-white text-sm font-semibold">VokaAI Assistant</div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                    <span className="text-green-400 text-xs">Online</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex justify-end">
+                  <div className="bg-[#2563EB] text-white text-sm rounded-2xl rounded-tr-sm px-4 py-3 max-w-xs">
+                    Saya butuh mesin pengupas nanas otomatis untuk industri kecil
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0d9488] flex items-center justify-center shrink-0 mt-1">
+                    <Sparkles size={12} className="text-white" />
+                  </div>
+                  <div className="bg-white/10 text-white text-sm rounded-2xl rounded-tl-sm px-4 py-3 max-w-xs">
+                    Saya menemukan <strong>3 inovasi relevan</strong> untuk kebutuhan Anda! Berikut rekomendasi terbaik:
+                  </div>
+                </div>
+                <div className="ml-10 bg-white/10 rounded-xl p-4 border border-white/10">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-400 to-red-400 flex items-center justify-center shrink-0">
+                      <Wrench size={16} className="text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-white text-sm font-semibold">PineaPeel Pro v2.1</div>
+                      <div className="text-blue-200 text-xs mt-0.5">Politeknik Negeri Lampung • Teknik Mesin</div>
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="px-2 py-0.5 rounded-full bg-[#14B8A6]/20 text-[#14B8A6] text-xs font-medium">TRL 6</span>
+                        <span className="text-blue-300 text-xs">94% kemiripan</span>
+                      </div>
+                    </div>
+                    <button className="p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20">
+                      <ExternalLink size={12} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0d9488] flex items-center justify-center shrink-0 mt-1">
+                    <Sparkles size={12} className="text-white" />
+                  </div>
+                  <div className="bg-white/10 text-white text-sm rounded-2xl rounded-tl-sm px-4 py-3">
+                    Apakah Anda ingin menghubungi kaprodi atau melihat lebih banyak pilihan?
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2">
+                <input
+                  placeholder="Ketik pertanyaan Anda..."
+                  className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white text-sm placeholder-blue-300 outline-none focus:border-[#14B8A6]"
+                />
+                <button className="p-2 rounded-xl bg-[#14B8A6] text-white hover:bg-[#0d9488]">
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it Works */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#14B8A6]/10 text-[#14B8A6] text-xs font-semibold uppercase tracking-wider mb-4">
+              Cara Kerja
+            </span>
+            <h2
+              className="text-gray-900"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
+            >
+              Mudah & Cepat untuk Semua Pihak
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                num: "01",
+                icon: <Search size={24} />,
+                title: "Cari atau Ceritakan Kebutuhan",
+                desc: "Gunakan searchbar atau VokaAI untuk mencari solusi. Ceritakan kebutuhan dalam bahasa sehari-hari.",
+                color: "text-blue-600 bg-blue-50",
+              },
+              {
+                num: "02",
+                icon: <Sparkles size={24} />,
+                title: "AI Merekomendasikan Solusi",
+                desc: "VokaAI mencari inovasi yang paling relevan dari database 3.800+ proyek mahasiswa seluruh Indonesia.",
+                color: "text-teal-600 bg-teal-50",
+              },
+              {
+                num: "03",
+                icon: <MessageSquare size={24} />,
+                title: "Hubungi & Kolaborasi",
+                desc: "Kirim pesan langsung ke Kaprodi yang bertanggung jawab untuk memulai proses kolaborasi.",
+                color: "text-purple-600 bg-purple-50",
+              },
+            ].map((step, i) => (
+              <div key={i} className="relative text-center group">
+                {i < 2 && (
+                  <div className="hidden md:block absolute top-12 left-[calc(50%+3rem)] right-0 h-0.5 bg-gradient-to-r from-gray-200 to-transparent" />
+                )}
+                <div className={`inline-flex p-4 rounded-2xl ${step.color} mb-4 group-hover:scale-110 transition-transform`}>
+                  {step.icon}
+                </div>
+                <div className="text-3xl font-black text-gray-100 mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                  {step.num}
+                </div>
+                <h3 className="text-gray-900 font-semibold mb-3" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                  {step.title}
+                </h3>
+                <p className="text-gray-500 text-sm leading-relaxed">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Banner */}
+      <section className="py-16 bg-gradient-to-r from-[#14B8A6] to-[#0891b2]">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <h2
+            className="text-white mb-4"
+            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
+          >
+            Siap Menemukan Inovasi yang Anda Butuhkan?
+          </h2>
+          <p className="text-teal-100 mb-8 text-lg">
+            Bergabunglah dengan ribuan mitra yang sudah berkolaborasi dengan kampus vokasi terbaik Indonesia
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <button
+              onClick={() => onNavigate("explore")}
+              className="px-8 py-4 rounded-full bg-white text-[#0891b2] font-bold hover:shadow-xl transition-all hover:-translate-y-1"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            >
+              Mulai Eksplorasi
+            </button>
+            <button
+              className="px-8 py-4 rounded-full bg-white/20 text-white font-bold border border-white/30 hover:bg-white/30 transition-all"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            >
+              Daftarkan Kampus
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-[#0F1729] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
+            <div className="col-span-2 md:col-span-1">
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">IF</span>
+                </div>
+                <div>
+                  <div className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>InnoForge</div>
+                  <div className="text-[#14B8A6] text-xs font-semibold tracking-wider">PLATFORM INOVASI VOKASI</div>
+                </div>
+              </div>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                Menghubungkan inovasi kampus vokasi dengan kebutuhan nyata bangsa Indonesia.
+              </p>
+            </div>
+            {[
+              { title: "Platform", links: ["Tentang Kami", "Cara Kerja", "Kebijakan Privasi", "Syarat & Ketentuan"] },
+              { title: "Eksplorasi", links: ["Semua Inovasi", "Kategori", "Politeknik", "TRL/PML Guide"] },
+              { title: "Ekosistem", links: ["Daftarkan Kampus", "Partnership", "API Docs", "Kontak"] },
+            ].map((col) => (
+              <div key={col.title}>
+                <div className="text-white font-semibold mb-4 text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                  {col.title}
+                </div>
+                <div className="space-y-2.5">
+                  {col.links.map((link) => (
+                    <div key={link} className="text-gray-400 text-sm hover:text-white cursor-pointer transition-colors">
+                      {link}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="text-gray-500 text-sm">
+              © 2024 InnoForge. Dipersembahkan untuk kemajuan vokasi nasional.
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-gray-500 text-xs">Didukung oleh</span>
+              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400 text-xs font-medium">Kemendikbudristek</span>
+              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400 text-xs font-medium">Dirjen Vokasi</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
