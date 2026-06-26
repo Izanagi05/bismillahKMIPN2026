@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class Politeknik extends Model
 {
     use HasFactory;
-      protected $table = 'politeknik';
+      protected $table = 'politekniks';
     protected $primaryKey = 'politeknik_id';
 
     protected $fillable = [
-        'provinsi_id',
+        // 'provinsi_id',
         'nama',
         'singkatan',
         'akreditasi',
