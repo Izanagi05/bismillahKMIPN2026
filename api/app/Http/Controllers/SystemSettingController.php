@@ -7,38 +7,44 @@ use Illuminate\Http\Request;
 
 class SystemSettingController extends Controller
 {
-    public function index()
-    {
-        $settings = SystemSetting::orderBy('setting_key')
-            ->get();
+   public function index()
+{
+    try {
+        $settings = SystemSetting::orderBy('setting_key')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data system setting berhasil diambil',
-            'data' => $settings
-        ]);
+        return $this->successResponse(
+            $settings,
+            'Data system setting berhasil diambil'
+        );
+    } catch (\Throwable $e) {
+        return $this->exceptionResponse($e);
     }
+}
 
-    public function show($id)
-    {
+public function show($id)
+{
+    try {
         $setting = SystemSetting::find($id);
 
         if (!$setting) {
-            return response()->json([
-                'success' => false,
-                'message' => 'System setting tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'System setting tidak ditemukan',
+                404
+            );
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Detail system setting',
-            'data' => $setting
-        ]);
+        return $this->successResponse(
+            $setting,
+            'Detail system setting berhasil diambil'
+        );
+    } catch (\Throwable $e) {
+        return $this->exceptionResponse($e);
     }
+}
 
-    public function store(Request $request)
-    {
+public function store(Request $request)
+{
+    try {
         $validated = $request->validate([
             'setting_key' => 'required|string|max:100|unique:system_settings,setting_key',
             'setting_value' => 'required',
@@ -53,22 +59,26 @@ class SystemSettingController extends Controller
             'is_encrypted' => $validated['is_encrypted']
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'System setting berhasil ditambahkan',
-            'data' => $setting
-        ], 201);
+        return $this->successResponse(
+            $setting,
+            'System setting berhasil ditambahkan',
+            201
+        );
+    } catch (\Throwable $e) {
+        return $this->exceptionResponse($e);
     }
+}
 
-    public function update(Request $request, $id)
-    {
+public function update(Request $request, $id)
+{
+    try {
         $setting = SystemSetting::find($id);
 
         if (!$setting) {
-            return response()->json([
-                'success' => false,
-                'message' => 'System setting tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'System setting tidak ditemukan',
+                404
+            );
         }
 
         $validated = $request->validate([
@@ -85,29 +95,35 @@ class SystemSettingController extends Controller
             'is_encrypted' => $validated['is_encrypted']
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'System setting berhasil diperbarui',
-            'data' => $setting->fresh()
-        ]);
+        return $this->successResponse(
+            $setting->fresh(),
+            'System setting berhasil diperbarui'
+        );
+    } catch (\Throwable $e) {
+        return $this->exceptionResponse($e);
     }
+}
 
-    public function destroy($id)
-    {
+public function destroy($id)
+{
+    try {
         $setting = SystemSetting::find($id);
 
         if (!$setting) {
-            return response()->json([
-                'success' => false,
-                'message' => 'System setting tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'System setting tidak ditemukan',
+                404
+            );
         }
 
         $setting->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'System setting berhasil dihapus'
-        ]);
+        return $this->successResponse(
+            null,
+            'System setting berhasil dihapus'
+        );
+    } catch (\Throwable $e) {
+        return $this->exceptionResponse($e);
     }
+}
 }

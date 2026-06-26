@@ -9,65 +9,80 @@ class ProjectViewController extends Controller
 {
     public function index()
     {
-        $data = ProjectView::orderBy('view_id', 'desc')
-            ->get();
+        try {
+            $data = ProjectView::orderByDesc('view_id')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data view berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data view berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectView::find($id);
+        try {
+            $data = ProjectView::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'View tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'View tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail view berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'visitor_token' => 'required|string|max:255',
-            'ip_address' => 'nullable|string|max:100'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'visitor_token' => 'required|string|max:255',
+                'ip_address' => 'nullable|string|max:100'
+            ]);
 
-        $data = ProjectView::create($validated);
+            $data = ProjectView::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'View berhasil dicatat',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'View berhasil dicatat',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function destroy($id)
     {
-        $data = ProjectView::find($id);
+        try {
+            $data = ProjectView::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'View tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'View tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'View berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'View berhasil dihapus'
-        ]);
     }
 }

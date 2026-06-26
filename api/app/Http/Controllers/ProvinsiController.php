@@ -8,91 +8,107 @@ use Illuminate\Http\Request;
 
 class ProvinsiController extends Controller
 {
-    public function index()
+     public function index()
     {
-        $data = Provinsi::orderBy('nama')
-            ->get();
+        try {
+            $data = Provinsi::orderBy('nama')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data provinsi berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data provinsi berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = Provinsi::find($id);
+        try {
+            $data = Provinsi::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Provinsi tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Provinsi tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail provinsi berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama' => 'required|string|max:100|unique:provinsi,nama'
-        ]);
+        try {
+            $validated = $request->validate([
+                'nama' => 'required|string|max:100|unique:provinsis,nama'
+            ]);
 
-        $data = Provinsi::create($validated);
+            $data = Provinsi::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Provinsi berhasil ditambahkan',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Provinsi berhasil ditambahkan',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = Provinsi::find($id);
+        try {
+            $data = Provinsi::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Provinsi tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Provinsi tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'nama' => 'required|string|max:100|unique:provinsis,nama,' . $id . ',provinsi_id'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Provinsi berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'nama' => 'required|string|max:100|unique:provinsi,nama,' . $id . ',provinsi_id'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Provinsi berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = Provinsi::find($id);
+        try {
+            $data = Provinsi::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Provinsi tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Provinsi tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Provinsi berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Provinsi berhasil dihapus'
-        ]);
     }
-
 }

@@ -9,36 +9,55 @@ use Illuminate\Http\Request;
 class NeedRequestController extends Controller
 {
     public function index()
-    {
-        $data = NeedRequest::orderBy('need_request_id', 'desc')
-            ->get();
+{
+    try {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data need request berhasil diambil',
-            'data' => $data
-        ]);
+        $data = NeedRequest::orderBy(
+            'need_request_id',
+            'desc'
+        )->get();
+
+        return $this->successResponse(
+            $data,
+            'Data need request berhasil diambil'
+        );
+
+    } catch (\Throwable $e) {
+
+        return $this->handleException($e);
+
     }
+}
 
-    public function show($id)
-    {
+public function show($id)
+{
+    try {
+
         $data = NeedRequest::find($id);
 
         if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Need request tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'Need request tidak ditemukan',
+                404
+            );
         }
 
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
-    }
+        return $this->successResponse(
+            $data,
+            'Detail need request berhasil diambil'
+        );
 
-    public function store(Request $request)
-    {
+    } catch (\Throwable $e) {
+
+        return $this->handleException($e);
+
+    }
+}
+
+public function store(Request $request)
+{
+    try {
+
         $validated = $request->validate([
             'nama_pengirim' => 'required|string|max:255',
             'email_pengirim' => 'required|email|max:255',
@@ -53,22 +72,30 @@ class NeedRequestController extends Controller
 
         $data = NeedRequest::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Need request berhasil dibuat',
-            'data' => $data
-        ], 201);
-    }
+        return $this->successResponse(
+            $data,
+            'Need request berhasil dibuat',
+            201
+        );
 
-    public function update(Request $request, $id)
-    {
+    } catch (\Throwable $e) {
+
+        return $this->handleException($e);
+
+    }
+}
+
+public function update(Request $request, $id)
+{
+    try {
+
         $data = NeedRequest::find($id);
 
         if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Need request tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'Need request tidak ditemukan',
+                404
+            );
         }
 
         $validated = $request->validate([
@@ -85,29 +112,42 @@ class NeedRequestController extends Controller
 
         $data->update($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Need request berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
-    }
+        return $this->successResponse(
+            $data->fresh(),
+            'Need request berhasil diperbarui'
+        );
 
-    public function destroy($id)
-    {
+    } catch (\Throwable $e) {
+
+        return $this->handleException($e);
+
+    }
+}
+
+public function destroy($id)
+{
+    try {
+
         $data = NeedRequest::find($id);
 
         if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Need request tidak ditemukan'
-            ], 404);
+            return $this->errorResponse(
+                'Need request tidak ditemukan',
+                404
+            );
         }
 
         $data->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Need request berhasil dihapus'
-        ]);
+        return $this->successResponse(
+            null,
+            'Need request berhasil dihapus'
+        );
+
+    } catch (\Throwable $e) {
+
+        return $this->handleException($e);
+
     }
+}
 }

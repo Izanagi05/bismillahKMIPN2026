@@ -10,92 +10,110 @@ class ProjectMediaController extends Controller
 {
     public function index()
     {
-        $data = ProjectMedia::orderByDesc('media_id')
-            ->get();
+        try {
+            $data = ProjectMedia::orderByDesc('media_id')
+                ->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data media berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data media berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectMedia::find($id);
+        try {
+            $data = ProjectMedia::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Media tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Media tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail media berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'media_type' => 'required|string|max:50',
-            'media_url' => 'required|string'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'media_type' => 'required|string|max:50',
+                'media_url' => 'required|string'
+            ]);
 
-        $data = ProjectMedia::create($validated);
+            $data = ProjectMedia::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Media berhasil ditambahkan',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Media berhasil ditambahkan',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = ProjectMedia::find($id);
+        try {
+            $data = ProjectMedia::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Media tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Media tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'media_type' => 'required|string|max:50',
+                'media_url' => 'required|string'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Media berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'media_type' => 'required|string|max:50',
-            'media_url' => 'required|string'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Media berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = ProjectMedia::find($id);
+        try {
+            $data = ProjectMedia::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Media tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Media tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Media berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Media berhasil dihapus'
-        ]);
     }
 }

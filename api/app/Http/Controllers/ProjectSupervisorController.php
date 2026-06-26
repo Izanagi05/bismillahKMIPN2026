@@ -8,92 +8,109 @@ use Illuminate\Http\Request;
 
 class ProjectSupervisorController extends Controller
 {
-    public function index()
+     public function index()
     {
-        $data = ProjectSupervisor::orderBy('supervisor_id', 'desc')
-            ->get();
+        try {
+            $data = ProjectSupervisor::orderByDesc('supervisor_id')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data dosen pembimbing berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data dosen pembimbing berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectSupervisor::find($id);
+        try {
+            $data = ProjectSupervisor::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Dosen pembimbing tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Dosen pembimbing tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail dosen pembimbing berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Detail dosen pembimbing',
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_dosen' => 'required|string|max:255'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_dosen' => 'required|string|max:255'
+            ]);
 
-        $data = ProjectSupervisor::create($validated);
+            $data = ProjectSupervisor::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Dosen pembimbing berhasil ditambahkan',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Dosen pembimbing berhasil ditambahkan',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = ProjectSupervisor::find($id);
+        try {
+            $data = ProjectSupervisor::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Dosen pembimbing tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Dosen pembimbing tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_dosen' => 'required|string|max:255'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Dosen pembimbing berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_dosen' => 'required|string|max:255'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Dosen pembimbing berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = ProjectSupervisor::find($id);
+        try {
+            $data = ProjectSupervisor::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Dosen pembimbing tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Dosen pembimbing tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Dosen pembimbing berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Dosen pembimbing berhasil dihapus'
-        ]);
     }
 }
