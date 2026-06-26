@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_media', function (Blueprint $table) {
-            $table->bigIncrements('media_id');
-
+            $table->bigIncrements('project_media_id');
             $table->unsignedBigInteger('project_id');
-            $table->string('media_type', 50);
+            $table->string('jenis_media', 50);
             $table->text('media_url');
-
             $table->timestamp('created_at')->nullable();
+
+            $table->foreign('project_id')->references('project_id')->on('projects');
         });
     }
 

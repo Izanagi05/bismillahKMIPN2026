@@ -13,8 +13,19 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->unsignedBigInteger('role_id');
+            $table->unsignedBigInteger('politeknik_id')->nullable();
+            $table->unsignedBigInteger('politeknik_prodi_id')->nullable();
+
+            $table->string('nama');
+            $table->string('no_telp');
+            $table->string('foto_profil')->nullable();
             $table->string('email')->unique();
+            $table->boolean('is_active')->default(true);
+
+            $table->foreign('role_id')->references('role_id')->on('roles');
+            $table->foreign('politeknik_id')->references('politeknik_id')->on('politekniks');
+            $table->foreign('politeknik_prodi_id')->references('politeknik_prodi_id')->on('politeknik_prodis');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();

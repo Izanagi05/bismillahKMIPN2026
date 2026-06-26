@@ -11,12 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('politekniks', function (Blueprint $table) {
-            $table->bigIncrements('politeknik_id');
+        Schema::create('project_members', function (Blueprint $table) {
+            $table->bigIncrements('member_id');
+            $table->unsignedBigInteger('project_id');
             $table->string('nama', 255);
-            $table->text('logo_url')->nullable();
-            $table->text('website_url')->nullable();
+            $table->string('peran', 100);
+            $table->string('tanggung_jawab', 255);
             $table->timestamps();
+
+            $table->foreign('project_id')->references('project_id')->on('projects');
         });
     }
 
@@ -25,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('politekniks');
+        Schema::dropIfExists('project_members');
     }
 };

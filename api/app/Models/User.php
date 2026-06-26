@@ -19,9 +19,15 @@ class User extends Authenticatable implements JWTSubject
      * @var array<int, string>
      */
     protected $fillable = [
-        'name',
+        'role_id',
+        'politeknik_id',
+        'politeknik_prodi_id',
+        'nama',
         'email',
+        'nomor_telepon',
         'password',
+        'foto_profil_url',
+        'is_active',
     ];
 
     /**
@@ -43,7 +49,7 @@ class User extends Authenticatable implements JWTSubject
         'email_verified_at' => 'datetime',
     ];
 
-     public function getJWTIdentifier()
+    public function getJWTIdentifier()
     {
         return $this->getKey();
     }

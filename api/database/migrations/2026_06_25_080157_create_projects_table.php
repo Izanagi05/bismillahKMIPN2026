@@ -13,27 +13,22 @@ return new class extends Migration
     {
         Schema::create('projects', function (Blueprint $table) {
             $table->bigIncrements('project_id');
-
             $table->unsignedBigInteger('politeknik_prodi_id');
             $table->unsignedBigInteger('kategori_id');
-
-            $table->string('judul');
-
-            $table->text('deskripsi');
-
-            $table->string('nama_author');
-            $table->string('nama_pembimbing')->nullable();
-
+            $table->string('judul', 255);
+            $table->text('deskripsi_singkat');
+            $table->text('deskripsi_detail');
             $table->text('thumbnail_url')->nullable();
             $table->text('demo_url')->nullable();
             $table->text('dokumentasi_url')->nullable();
             $table->text('repository_url')->nullable();
-
-            $table->integer('view_count')->default(0);
-            $table->integer('bookmark_count')->default(0);
+            $table->integer('jumlah_dilihat')->default(0);
+            $table->integer('jumlah_bookmark')->default(0);
             $table->boolean('is_published')->default(true);
-
             $table->timestamps();
+
+            $table->foreign('politeknik_prodi_id')->references('politeknik_prodi_id')->on('politeknik_prodis');
+            $table->foreign('kategori_id')->references('kategori_id')->on('kategoris');
         });
     }
 

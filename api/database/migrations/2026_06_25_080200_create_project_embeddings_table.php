@@ -12,14 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_embeddings', function (Blueprint $table) {
-            $table->bigIncrements('embedding_id');
-
-            $table->unsignedBigInteger('project_id');
-            $table->string('model_name', 100);
-
-            $table->text('embedding'); // VECTOR bisa nanti diganti pgvector
-            $table->integer('dimension');
-            $table->string('content_hash');
+           $table->bigIncrements('embedding_id');
+    $table->unsignedBigInteger('project_id');
+    $table->string('nama_model', 100);
+    $table->text('embedding');
+    $table->integer('dimensi');
+    $table->string('content_hash', 255);
+    $table->foreign('project_id')->references('project_id')->on('projects');
 
             $table->timestamps();
         });

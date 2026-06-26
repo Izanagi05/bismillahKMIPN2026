@@ -8,12 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 class Politeknik extends Model
 {
     use HasFactory;
+      protected $table = 'politeknik';
     protected $primaryKey = 'politeknik_id';
 
     protected $fillable = [
+        'provinsi_id',
         'nama',
+        'singkatan',
+        'akreditasi',
         'logo_url',
-        'website_url'
+        'website_url',
+        'nomor_telepon',
+        'email',
+        'status_kemitraan',
     ];
 
     public function prodis()

@@ -8,4 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Role extends Model
 {
     use HasFactory;
+     protected $table = 'roles';
+    protected $primaryKey = 'role_id';
+    public $timestamps = false;
+
+    protected $fillable = ['nama'];
 }

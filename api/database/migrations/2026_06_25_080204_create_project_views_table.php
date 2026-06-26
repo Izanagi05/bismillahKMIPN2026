@@ -13,13 +13,11 @@ return new class extends Migration
     {
         Schema::create('project_views', function (Blueprint $table) {
             $table->bigIncrements('view_id');
-
             $table->unsignedBigInteger('project_id');
-
-            $table->string('visitor_token');
-            $table->string('ip_address')->nullable();
-
+            $table->string('visitor_token', 255);
+            $table->string('ip_address', 100)->nullable();
             $table->timestamp('created_at')->nullable();
+            $table->foreign('project_id')->references('project_id')->on('projects');
         });
     }
 

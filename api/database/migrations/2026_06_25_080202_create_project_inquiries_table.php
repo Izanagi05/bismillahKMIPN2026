@@ -14,13 +14,14 @@ return new class extends Migration
         Schema::create('project_inquiries', function (Blueprint $table) {
             $table->bigIncrements('inquiry_id');
             $table->unsignedBigInteger('project_id');
-            $table->string('sender_name');
-            $table->string('sender_email');
-            $table->string('sender_phone')->nullable();
-            $table->string('institution')->nullable();
-            $table->text('message');
-            $table->string('status');
+            $table->string('nama_pengirim', 255);
+            $table->string('email_pengirim', 255);
+            $table->string('nomor_telepon_pengirim', 20)->nullable();
+            $table->string('instansi', 255)->nullable();
+            $table->text('pesan');
+            $table->string('status', 50);
             $table->timestamps();
+            $table->foreign('project_id')->references('project_id')->on('projects');
         });
     }
 

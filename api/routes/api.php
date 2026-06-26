@@ -1,9 +1,21 @@
 <?php
 
+use App\Http\Controllers\NeedRequestCampusController;
+use App\Http\Controllers\NeedRequestController;
+use App\Http\Controllers\NeedRequestProdiForwardController;
 use App\Http\Controllers\PoliteknikController;
 use App\Http\Controllers\PoliteknikProdiController;
 use App\Http\Controllers\ProdiController;
+use App\Http\Controllers\ProjectBookmarkController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectEmbeddingController;
+use App\Http\Controllers\ProjectInquiryController;
+use App\Http\Controllers\ProjectMediaController;
+use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\ProjectSupervisorController;
+use App\Http\Controllers\ProjectViewController;
+use App\Http\Controllers\ProvinsiController;
+use App\Http\Controllers\SystemSettingController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -48,3 +60,129 @@ Route::post('/projects', [ProjectController::class, 'store']);
 Route::get('/projects/{id}', [ProjectController::class, 'show']);
 Route::put('/projects/{id}', [ProjectController::class, 'update']);
 Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
+
+
+
+Route::get('/system-settings', [SystemSettingController::class, 'index']);
+Route::post('/system-settings', [SystemSettingController::class, 'store']);
+Route::get('/system-settings/{id}', [SystemSettingController::class, 'show']);
+Route::post('/system-settings/{id}', [SystemSettingController::class, 'update']);
+Route::delete('/system-settings/{id}', [SystemSettingController::class, 'destroy']);
+
+
+
+Route::prefix('project-members')->group(function () {
+    Route::get('/', [ProjectMemberController::class, 'index']);
+    Route::get('/{id}', [ProjectMemberController::class, 'show']);
+    Route::post('/create', [ProjectMemberController::class, 'store']);
+    Route::post('/update/{id}', [ProjectMemberController::class, 'update']);
+    Route::post('/delete/{id}', [ProjectMemberController::class, 'destroy']);
+});
+
+Route::prefix('project-supervisors')->group(function () {
+    Route::get('/', [ProjectSupervisorController::class, 'index']);
+    Route::get('/{id}', [ProjectSupervisorController::class, 'show']);
+    Route::post('/create', [ProjectSupervisorController::class, 'store']);
+    Route::post('/update/{id}', [ProjectSupervisorController::class, 'update']);
+    Route::post('/delete/{id}', [ProjectSupervisorController::class, 'destroy']);
+
+});
+
+
+Route::prefix('project-inquiries')->group(function () {
+
+    Route::get('/', [ProjectInquiryController::class, 'index']);
+    Route::get('/{id}', [ProjectInquiryController::class, 'show']);
+
+    Route::post('/create', [ProjectInquiryController::class, 'store']);
+    Route::post('/update/{id}', [ProjectInquiryController::class, 'update']);
+    Route::post('/delete/{id}', [ProjectInquiryController::class, 'destroy']);
+
+});
+
+
+Route::prefix('project-bookmarks')->group(function () {
+
+    Route::get('/', [ProjectBookmarkController::class, 'index']);
+    Route::get('/{id}', [ProjectBookmarkController::class, 'show']);
+    Route::post('/create', [ProjectBookmarkController::class, 'store']);
+    Route::post('/delete/{id}', [ProjectBookmarkController::class, 'destroy']);
+
+});
+
+
+Route::prefix('project-views')->group(function () {
+
+    Route::get('/', [ProjectViewController::class, 'index']);
+    Route::get('/{id}', [ProjectViewController::class, 'show']);
+    Route::post('/create', [ProjectViewController::class, 'store']);
+    Route::post('/delete/{id}', [ProjectViewController::class, 'destroy']);
+
+});
+
+Route::prefix('project-embeddings')->group(function () {
+
+    Route::get('/', [ProjectEmbeddingController::class, 'index']);
+    Route::get('/{id}', [ProjectEmbeddingController::class, 'show']);
+
+    Route::post('/create', [ProjectEmbeddingController::class, 'store']);
+    Route::post('/update/{id}', [ProjectEmbeddingController::class, 'update']);
+    Route::post('/delete/{id}', [ProjectEmbeddingController::class, 'destroy']);
+
+});
+
+
+Route::prefix('need-requests')->group(function () {
+
+    Route::get('/', [NeedRequestController::class, 'index']);
+    Route::get('/{id}', [NeedRequestController::class, 'show']);
+
+    Route::post('/create', [NeedRequestController::class, 'store']);
+    Route::post('/update/{id}', [NeedRequestController::class, 'update']);
+    Route::post('/delete/{id}', [NeedRequestController::class, 'destroy']);
+
+});
+
+
+Route::prefix('need-request-campuses')->group(function () {
+
+    Route::get('/', [NeedRequestCampusController::class, 'index']);
+    Route::get('/{id}', [NeedRequestCampusController::class, 'show']);
+    Route::post('/create', [NeedRequestCampusController::class, 'store']);
+    Route::post('/update/{id}', [NeedRequestCampusController::class, 'update']);
+    Route::post('/delete/{id}', [NeedRequestCampusController::class, 'destroy']);
+
+});
+
+
+Route::prefix('project-media')->group(function () {
+
+    Route::get('/', [ProjectMediaController::class, 'index']);
+    Route::get('/{id}', [ProjectMediaController::class, 'show']);
+    Route::post('/create', [ProjectMediaController::class, 'store']);
+    Route::post('/update/{id}', [ProjectMediaController::class, 'update']);
+    Route::post('/delete/{id}', [ProjectMediaController::class, 'destroy']);
+
+});
+
+
+Route::prefix('provinsi')->group(function () {
+
+    Route::get('/', [ProvinsiController::class, 'index']);
+    Route::get('/{id}', [ProvinsiController::class, 'show']);
+    Route::post('/create', [ProvinsiController::class, 'store']);
+    Route::post('/update/{id}', [ProvinsiController::class, 'update']);
+    Route::post('/delete/{id}', [ProvinsiController::class, 'destroy']);
+
+});
+
+Route::prefix('need-request-prodi-forwards')->group(function () {
+
+    Route::get('/', [NeedRequestProdiForwardController::class, 'index']);
+    Route::get('/{id}', [NeedRequestProdiForwardController::class, 'show']);
+
+    Route::post('/create', [NeedRequestProdiForwardController::class, 'store']);
+    Route::post('/update/{id}', [NeedRequestProdiForwardController::class, 'update']);
+    Route::post('/delete/{id}', [NeedRequestProdiForwardController::class, 'destroy']);
+
+});

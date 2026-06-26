@@ -13,11 +13,10 @@ return new class extends Migration
     {
         Schema::create('project_bookmarks', function (Blueprint $table) {
             $table->bigIncrements('bookmark_id');
-
             $table->unsignedBigInteger('project_id');
-            $table->string('visitor_token');
-
+            $table->string('visitor_token', 255);
             $table->timestamp('created_at')->nullable();
+            $table->foreign('project_id')->references('project_id')->on('projects');
         });
     }
 
