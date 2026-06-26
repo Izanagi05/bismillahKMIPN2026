@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowLeft, Star, Eye, Share2, BookmarkPlus, ExternalLink,
   MessageSquare, User, GraduationCap, Building2, Tag, Cpu,
@@ -11,17 +11,6 @@ interface ProjectDetailProps {
   project?: any;
 }
 
-const TRL_INFO = [
-  { level: 1, name: "Prinsip Dasar", desc: "Prinsip dasar teknologi telah diamati dan dilaporkan" },
-  { level: 2, name: "Konsep Teknologi", desc: "Formulasi konsep teknologi dan/atau aplikasi" },
-  { level: 3, name: "Bukti Konsep", desc: "Fungsi kritis analitis dan eksperimental telah terbukti" },
-  { level: 4, name: "Validasi Lab", desc: "Komponen teknologi telah divalidasi di laboratorium" },
-  { level: 5, name: "Validasi Lingkungan", desc: "Komponen telah divalidasi di lingkungan relevan" },
-  { level: 6, name: "Demo Prototipe", desc: "Demo sistem atau subsistem di lingkungan relevan" },
-  { level: 7, name: "Demo Sistem", desc: "Demo sistem prototipe di lingkungan operasional" },
-  { level: 8, name: "Sistem Lengkap", desc: "Sistem lengkap dan terverifikasi melalui uji coba" },
-  { level: 9, name: "Sistem Teruji", desc: "Sistem teruji sukses di lingkungan operasional" },
-];
 
 const RELATED_PROJECTS = [
   { id: 7, title: "PineaPeel Pro", category: "Manufaktur", campus: "Polniktek Lampung", trl: 6, image: "https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=200&h=130&fit=crop" },
@@ -34,36 +23,133 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
   const [showContactModal, setShowContactModal] = useState(false);
   const [contactForm, setContactForm] = useState({ name: "", org: "", email: "", phone: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [p, setP] = useState<any>(project);
+  const [loading, setLoading] = useState(!project);
 
-  const p = project || {
-    id: 1,
-    title: "AquaMonitor IoT",
-    desc: "Sistem monitoring kualitas air tambak berbasis IoT dan machine learning untuk prediksi kondisi air secara real-time. Proyek ini mengintegrasikan sensor multi-parameter (pH, DO, suhu, salinitas, turbiditas) dengan platform cloud dan mobile app untuk akuakultur modern.",
-    category: "Teknologi Pertanian",
-    campus: "Politeknik Negeri Bandung",
-    prodi: "Teknik Elektronika",
-    trl: 6,
-    tags: ["IoT", "ML", "Akuakultur"],
-    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=500&fit=crop",
-    rating: 4.9,
-    views: 2840,
-  };
+  useEffect(() => {
+    const fetchProject = async () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const id = searchParams.get('id') || project?.id || project?.project_id;
 
-  const handleSubmitContact = () => {
-    setSubmitted(true);
-    setTimeout(() => {
-      setShowContactModal(false);
-      setSubmitted(false);
-      setContactForm({ name: "", org: "", email: "", phone: "", message: "" });
-    }, 2500);
+      if (!id) return;
+
+      try {
+        setLoading(true);
+        const res = await fetch(`http://localhost:8000/api/projects/${id}`);
+        const result = await res.json();
+
+        // Handle Laravel findOrFail directly returns the object
+        const data = result.data || result;
+
+        setP({
+          id: data.project_id || data.id,
+          title: data.judul,
+          desc: data.deskripsi_detail,
+          category: data.kategori?.nama || "Kategori Inovasi", // fallback
+          campus: data.politeknik_prodi?.politeknik?.nama || "Politeknik", // fallback
+          prodi: data.politeknik_prodi?.prodi?.nama || "Program Studi", // fallback
+          subtitle: data.subtitle || "",
+          tags: data.tags ? data.tags.split(',') : [],
+          image: data.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=500&fit=crop",
+          demo_url: data.demo_url,
+          dokumentasi_url: data.dokumentasi_url,
+          repository_url: data.repository_url,
+          rating: data.rating || 0,
+          views: data.jumlah_dilihat || 0,
+          hardware: data.hardware_spec,
+          software: data.software_spec,
+          mlInfo: data.ml_spec,
+          awards: data.awards,
+          members: data.members || [],
+          supervisors: data.supervisors || []
+        });
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProject();
+  }, [project]);
+
+  const handleSubmitContact = async () => {
+    setErrors({});
+    setSubmitting(true);
+    
+    try {
+      const payload = {
+        project_id: p.id,
+        nama_pengirim: contactForm.name,
+        email_pengirim: contactForm.email,
+        nomor_telepon_pengirim: contactForm.phone,
+        instansi: contactForm.org,
+        pesan: contactForm.message,
+        status: "New"
+      };
+
+      const res = await fetch("http://localhost:8000/api/project-inquiries/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (res.status === 422) {
+          // Laravel validation errors format mapping
+          const newErrors: Record<string, string> = {};
+          if (data.errors) {
+            if (data.errors.nama_pengirim) newErrors.name = data.errors.nama_pengirim[0];
+            if (data.errors.email_pengirim) newErrors.email = data.errors.email_pengirim[0];
+            if (data.errors.nomor_telepon_pengirim) newErrors.phone = data.errors.nomor_telepon_pengirim[0];
+            if (data.errors.instansi) newErrors.org = data.errors.instansi[0];
+            if (data.errors.pesan) newErrors.message = data.errors.pesan[0];
+          }
+          setErrors(newErrors);
+          return;
+        }
+        throw new Error(data.message || "Terjadi kesalahan pada server");
+      }
+
+      setSubmitted(true);
+      setTimeout(() => {
+        setShowContactModal(false);
+        setSubmitted(false);
+        setContactForm({ name: "", org: "", email: "", phone: "", message: "" });
+      }, 2500);
+
+    } catch (error: any) {
+      alert("Error: " + error.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const tabs = [
     { id: "overview", label: "Ringkasan" },
     { id: "technical", label: "Teknis" },
-    { id: "trl", label: "TRL/PML" },
     { id: "team", label: "Tim" },
   ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-gray-500">
+          <div className="w-8 h-8 rounded-full border-2 border-[#1E3A8A] border-t-transparent animate-spin" />
+          <span className="text-sm font-medium">Memuat detail inovasi...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!p) return null;
 
   return (
     <div className="min-h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -87,12 +173,14 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                 ))}
               </div>
               <h1
-                className="text-white mb-4"
+                className="text-white mb-2"
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700, lineHeight: 1.2 }}
               >
                 {p.title}
               </h1>
-              <p className="text-blue-200 mb-6 leading-relaxed">{p.desc}</p>
+              {p.subtitle && (
+                <div className="text-blue-100 text-lg mb-4 font-medium">{p.subtitle}</div>
+              )}
 
               <div className="flex flex-wrap gap-5">
                 <div className="flex items-center gap-2 text-blue-200 text-sm">
@@ -103,10 +191,10 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                   <GraduationCap size={16} className="text-[#14B8A6]" />
                   {p.prodi}
                 </div>
-                <div className="flex items-center gap-2 text-blue-200 text-sm">
+                {/* <div className="flex items-center gap-2 text-blue-200 text-sm">
                   <Star size={16} className="fill-amber-400 text-amber-400" />
                   {p.rating} Rating
-                </div>
+                </div> */}
                 <div className="flex items-center gap-2 text-blue-200 text-sm">
                   <Eye size={16} />
                   {p.views?.toLocaleString()} Views
@@ -114,33 +202,9 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               </div>
             </div>
 
-            {/* TRL Card */}
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20 p-5">
-              <div className="text-xs text-blue-300 font-semibold uppercase tracking-wider mb-3">Technology Readiness Level</div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="text-4xl font-black text-white" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                  {p.trl}
-                </div>
-                <div>
-                  <div className="text-white font-semibold">{TRL_INFO[p.trl - 1]?.name}</div>
-                  <div className="text-blue-300 text-xs mt-0.5">{TRL_INFO[p.trl - 1]?.desc}</div>
-                </div>
-              </div>
-              <div className="space-y-1">
-                {TRL_INFO.map((t) => (
-                  <div key={t.level} className="flex items-center gap-2">
-                    <div className={`w-full h-1.5 rounded-full ${t.level <= p.trl ? "bg-[#14B8A6]" : "bg-white/20"}`} />
-                    <span className={`text-xs w-5 shrink-0 ${t.level <= p.trl ? "text-[#14B8A6]" : "text-blue-300/50"}`}>{t.level}</span>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => setShowContactModal(true)}
-                className="w-full mt-5 py-3 rounded-xl bg-[#14B8A6] text-white font-semibold text-sm hover:bg-[#0d9488] transition-colors flex items-center justify-center gap-2"
-              >
-                <MessageSquare size={16} />
-                Hubungi Kaprodi
-              </button>
+            {/* Hero Image */}
+            <div className="rounded-2xl border border-white/20 overflow-hidden shadow-2xl h-64 lg:h-auto relative group">
+              <img src={p.image} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
             </div>
           </div>
         </div>
@@ -149,10 +213,30 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            {/* Image */}
-            <div className="rounded-2xl overflow-hidden mb-6 shadow-lg">
-              <img src={p.image} alt={p.title} className="w-full h-64 md:h-80 object-cover" />
-            </div>
+            {p.demo_url ? (
+              <div className="rounded-2xl overflow-hidden mb-6 shadow-lg bg-black aspect-video relative">
+                <iframe
+                  className="w-full h-full absolute inset-0"
+                  src={(() => {
+                    const url = p.demo_url;
+                    if (url.includes('youtube.com/watch?v=')) return url.replace('watch?v=', 'embed/');
+                    if (url.includes('youtu.be/')) {
+                      const videoId = url.split('youtu.be/')[1].split('?')[0];
+                      return `https://www.youtube.com/embed/${videoId}`;
+                    }
+                    return url;
+                  })()}
+                  title="Demo Video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+            ) : (
+              <div className="rounded-2xl overflow-hidden mb-6 shadow-lg bg-gray-200 aspect-video flex flex-col items-center justify-center text-gray-500">
+                <Play size={48} className="mb-3 opacity-20" />
+                <span className="text-sm font-medium">Video Demo Belum Tersedia</span>
+              </div>
+            )}
 
             {/* Tabs */}
             <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-6">
@@ -160,11 +244,10 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-                    activeTab === tab.id
-                      ? "bg-white text-[#1E3A8A] shadow-sm"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
+                  className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${activeTab === tab.id
+                    ? "bg-white text-[#1E3A8A] shadow-sm"
+                    : "text-gray-500 hover:text-gray-700"
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -264,78 +347,48 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               </div>
             )}
 
-            {activeTab === "trl" && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-6">
-                <h3 className="font-semibold text-gray-900 mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Technology Readiness Level (TRL)</h3>
-                <p className="text-sm text-gray-500 mb-6">Skala kematangan teknologi dari 1 (prinsip dasar) hingga 9 (siap komersial)</p>
 
-                <div className="space-y-3">
-                  {TRL_INFO.map((t) => (
-                    <div
-                      key={t.level}
-                      className={`flex gap-4 p-4 rounded-xl border transition-all ${
-                        t.level === p.trl
-                          ? "bg-[#14B8A6]/5 border-[#14B8A6] shadow-sm"
-                          : t.level < p.trl
-                          ? "bg-gray-50 border-gray-100"
-                          : "bg-white border-gray-100 opacity-50"
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
-                        t.level === p.trl ? "bg-[#14B8A6] text-white" : t.level < p.trl ? "bg-[#1E3A8A]/10 text-[#1E3A8A]" : "bg-gray-100 text-gray-400"
-                      }`}>
-                        {t.level <= p.trl ? <CheckCircle size={18} /> : t.level}
-                      </div>
-                      <div className="flex-1">
-                        <div className={`text-sm font-semibold ${t.level <= p.trl ? "text-gray-900" : "text-gray-400"}`}>
-                          TRL {t.level}: {t.name}
-                          {t.level === p.trl && (
-                            <span className="ml-2 px-2 py-0.5 rounded-full bg-[#14B8A6] text-white text-xs font-medium">Posisi Saat Ini</span>
-                          )}
-                        </div>
-                        <div className="text-xs text-gray-500 mt-0.5">{t.desc}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {activeTab === "team" && (
               <div className="bg-white rounded-2xl border border-gray-100 p-6">
                 <h3 className="font-semibold text-gray-900 mb-5" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Tim Pengembang</h3>
 
                 <div className="space-y-4">
-                  {[
-                    { name: "Dian Pratama", role: "Ketua Tim / Embedded Systems", nim: "211311001", avatar: "DP" },
-                    { name: "Siti Rahayu", role: "Machine Learning Engineer", nim: "211311023", avatar: "SR" },
-                    { name: "Ahmad Fauzi", role: "Mobile & Backend Developer", nim: "211311045", avatar: "AF" },
-                    { name: "Nurul Hidayah", role: "UI/UX Designer", nim: "211311067", avatar: "NH" },
-                  ].map((member) => (
-                    <div key={member.nim} className="flex items-center gap-4 p-4 rounded-xl bg-gray-50">
+                  {(p.members || []).map((member: any) => (
+                    <div key={member.member_id || member.nama} className="flex items-center gap-4 p-4 rounded-xl bg-gray-50">
                       <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] flex items-center justify-center text-white text-sm font-semibold shrink-0">
-                        {member.avatar}
+                        {member.nama ? member.nama.substring(0, 2).toUpperCase() : "M"}
                       </div>
                       <div className="flex-1">
-                        <div className="text-sm font-semibold text-gray-900">{member.name}</div>
-                        <div className="text-xs text-gray-500">{member.role}</div>
-                        <div className="text-xs text-gray-400 mt-0.5">NIM: {member.nim}</div>
+                        <div className="text-sm font-semibold text-gray-900">{member.nama}</div>
+                        <div className="text-xs text-gray-500">{member.peran || 'Anggota Tim'}</div>
+                        <div className="text-xs text-gray-400 mt-0.5">{member.tanggung_jawab || ''}</div>
                       </div>
                       <User size={16} className="text-gray-300" />
                     </div>
                   ))}
+                  {(!p.members || p.members.length === 0) && (
+                    <div className="text-sm text-gray-500 italic">Belum ada data anggota tim.</div>
+                  )}
                 </div>
 
                 <div className="mt-5 pt-5 border-t border-gray-100">
                   <div className="text-sm font-semibold text-gray-900 mb-3">Dosen Pembimbing</div>
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-blue-50 border border-blue-100">
-                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#14B8A6] to-[#0d9488] flex items-center justify-center text-white text-sm font-semibold shrink-0">
-                      DR
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-gray-900">Dr. Ir. Bambang Santoso, M.T.</div>
-                      <div className="text-xs text-gray-500">Dosen Teknik Elektronika – Spesialisasi IoT & Embedded Systems</div>
-                    </div>
+                  <div className="space-y-3">
+                    {(p.supervisors || []).map((spv: any) => (
+                      <div key={spv.supervisor_id || spv.nama_dosen} className="flex items-center gap-4 p-4 rounded-xl bg-blue-50 border border-blue-100">
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#14B8A6] to-[#0d9488] flex items-center justify-center text-white text-sm font-semibold shrink-0">
+                          {spv.nama_dosen ? spv.nama_dosen.substring(0, 2).toUpperCase() : "DR"}
+                        </div>
+                        <div>
+                          <div className="text-sm font-semibold text-gray-900">{spv.nama_dosen}</div>
+                          <div className="text-xs text-gray-500">{spv.spesialisasi || 'Dosen Pembimbing'}</div>
+                        </div>
+                      </div>
+                    ))}
+                    {(!p.supervisors || p.supervisors.length === 0) && (
+                      <div className="text-sm text-gray-500 italic">Belum ada data pembimbing.</div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -472,18 +525,20 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                       <input
                         value={contactForm.name}
                         onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none transition-colors ${errors.name ? 'border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10'}`}
                         placeholder="John Doe"
                       />
+                      {errors.name && <span className="text-red-500 text-xs mt-1 block">{errors.name}</span>}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 mb-1.5">Instansi/Perusahaan *</label>
                       <input
                         value={contactForm.org}
                         onChange={(e) => setContactForm({ ...contactForm, org: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none transition-colors ${errors.org ? 'border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10'}`}
                         placeholder="PT. Contoh"
                       />
+                      {errors.org && <span className="text-red-500 text-xs mt-1 block">{errors.org}</span>}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -493,18 +548,20 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                         type="email"
                         value={contactForm.email}
                         onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none transition-colors ${errors.email ? 'border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10'}`}
                         placeholder="john@company.com"
                       />
+                      {errors.email && <span className="text-red-500 text-xs mt-1 block">{errors.email}</span>}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 mb-1.5">WhatsApp</label>
                       <input
                         value={contactForm.phone}
                         onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                        className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none transition-colors ${errors.phone ? 'border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10'}`}
                         placeholder="+62 8xx-xxxx-xxxx"
                       />
+                      {errors.phone && <span className="text-red-500 text-xs mt-1 block">{errors.phone}</span>}
                     </div>
                   </div>
                   <div>
@@ -513,16 +570,17 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                       value={contactForm.message}
                       onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                       rows={4}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none"
+                      className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none transition-colors resize-none ${errors.message ? 'border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10'}`}
                       placeholder="Ceritakan kebutuhan dan tujuan kolaborasi Anda..."
                     />
+                    {errors.message && <span className="text-red-500 text-xs mt-1 block">{errors.message}</span>}
                   </div>
                   <button
                     onClick={handleSubmitContact}
-                    disabled={!contactForm.name || !contactForm.email || !contactForm.message}
+                    disabled={!contactForm.name || !contactForm.email || !contactForm.message || submitting}
                     className="w-full py-3.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1a3278] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
-                    Kirim Pesan Kolaborasi
+                    {submitting ? "Mengirim..." : "Kirim Pesan Kolaborasi"}
                   </button>
                 </div>
               </>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, MessageSquare, GraduationCap, Globe } from "lucide-react";
+import { LayoutDashboard, BookOpen, MessageSquare, GraduationCap, Globe, Settings } from "lucide-react";
 
 interface KaprodiSidebarProps {
   activePage: "kaprodi" | "kaprodi-projects" | "kaprodi-interest" | string;
@@ -11,7 +11,7 @@ export function KaprodiSidebar({ activePage, onNavigate, badgeCount = 0 }: Kapro
     { id: "kaprodi", icon: <LayoutDashboard size={18} />, label: "Dashboard" },
     { id: "kaprodi-projects", icon: <BookOpen size={18} />, label: "Manajemen Proyek" },
     { id: "kaprodi-interest", icon: <MessageSquare size={18} />, label: "Formulir Minat", showBadge: true },
-    { id: "kaprodi-profile", icon: <GraduationCap size={18} />, label: "Profil Prodi" },
+    { id: "kaprodi-settings", icon: <Settings size={18} />, label: "Pengaturan Profil" },
   ];
 
   return (

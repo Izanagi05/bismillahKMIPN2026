@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowLeft, MessageSquare, Briefcase, ChevronRight, CheckCircle,
   Building2, User, Mail, Phone, Calendar, Search, Filter, Lightbulb,
@@ -76,7 +76,64 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
   const [activeTab, setActiveTab] = useState<"inquiries" | "requirements">("inquiries");
 
   // States for Inquiries
-  const [selectedInquiry, setSelectedInquiry] = useState<typeof INQUIRIES[0] | null>(null);
+  const [inquiries, setInquiries] = useState<any[]>(INQUIRIES);
+  const [selectedInquiry, setSelectedInquiry] = useState<any | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch("http://localhost:8000/api/project-inquiries")
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.data) {
+          const mapped = data.data.map((d: any) => ({
+            id: d.inquiry_id,
+            from: d.instansi || "Individu / Umum",
+            contact: d.nama_pengirim,
+            email: d.email_pengirim,
+            phone: d.nomor_telepon_pengirim,
+            project: d.project ? d.project.judul : "Proyek Tidak Diketahui",
+            type: "Kolaborasi / Minat Proyek",
+            message: d.pesan,
+            time: new Date(d.created_at).toLocaleDateString('id-ID'),
+            status: d.status.toLowerCase() === "new" ? "new" : "read",
+            originalData: d
+          }));
+          setInquiries(mapped);
+        }
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleOpenInquiry = async (inq: any) => {
+    setSelectedInquiry(inq);
+    
+    if (inq.status === 'new') {
+      // Optimistic update
+      setInquiries(prev => prev.map(i => i.id === inq.id ? { ...i, status: 'read' } : i));
+      
+      try {
+        const payload = {
+          project_id: inq.originalData.project_id,
+          nama_pengirim: inq.originalData.nama_pengirim,
+          email_pengirim: inq.originalData.email_pengirim,
+          nomor_telepon_pengirim: inq.originalData.nomor_telepon_pengirim,
+          instansi: inq.originalData.instansi,
+          pesan: inq.originalData.pesan,
+          status: "Read"
+        };
+        await fetch(`http://localhost:8000/api/project-inquiries/update/${inq.id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error("Gagal update status", e);
+      }
+    }
+  };
+
   const [replyText, setReplyText] = useState("");
   const [inquirySuccess, setInquirySuccess] = useState(false);
 
@@ -84,7 +141,7 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
   const [selectedDraft, setSelectedDraft] = useState<typeof REQUIREMENT_DRAFTS[0] | null>(null);
   const [convertSuccess, setConvertSuccess] = useState(false);
 
-  const newInquiriesCount = INQUIRIES.filter(i => i.status === "new").length;
+  const newInquiriesCount = inquiries.filter(i => i.status === "new").length;
   const newDraftsCount = REQUIREMENT_DRAFTS.filter(d => d.status === "new").length;
 
   const handleReplyInquiry = () => {
@@ -157,8 +214,12 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
 
             {activeTab === "inquiries" && (
               <div className="space-y-4">
-                {INQUIRIES.map((inq) => (
-                  <div key={inq.id} className="bg-white p-5 rounded-2xl border border-gray-100 hover:border-blue-100 transition-colors group flex gap-4 cursor-pointer" onClick={() => setSelectedInquiry(inq)}>
+                {loading ? (
+                  <div className="text-center p-6 text-gray-500">Memuat formulir minat...</div>
+                ) : inquiries.length === 0 ? (
+                  <div className="text-center p-6 text-gray-500 bg-white rounded-2xl border border-gray-100">Belum ada minat proyek yang masuk.</div>
+                ) : inquiries.map((inq) => (
+                  <div key={inq.id} className="bg-white p-5 rounded-2xl border border-gray-100 hover:border-blue-100 transition-colors group flex gap-4 cursor-pointer" onClick={() => handleOpenInquiry(inq)}>
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${inq.status === 'new' ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-400'}`}>
                       <Building2 size={20} />
                     </div>

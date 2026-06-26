@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Menu, X, Sparkles } from "lucide-react";
+import { Menu, X, Sun, Moon } from "lucide-react";
 
 interface NavbarProps {
   currentPage: string;
   onNavigate: (page: string) => void;
+  isDark: boolean;
+  onToggleDark: () => void;
 }
 
-export function Navbar({ currentPage, onNavigate }: NavbarProps) {
+export function Navbar({ currentPage, onNavigate, isDark, onToggleDark }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
@@ -19,6 +21,7 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
+
           {/* Logo */}
           <button
             onClick={() => onNavigate("landing")}
@@ -28,13 +31,16 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
               <span className="text-white text-xs font-bold">IF</span>
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-[#1E3A8A] font-bold tracking-tight" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "15px" }}>
+              <span
+                className="text-[#1E3A8A] font-bold tracking-tight"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "15px" }}
+              >
                 InnoForge
               </span>
             </div>
           </button>
 
-          {/* Desktop Nav */}
+          {/* Desktop Nav Links */}
           <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
               <button
@@ -52,25 +58,46 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
             ))}
           </div>
 
-          {/* CTA Buttons */}
+          {/* Dark Mode Toggle — Desktop */}
           <div className="hidden md:flex items-center gap-3">
             <button
-              className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-gradient-to-r from-[#14B8A6] to-[#0d9488] text-white shadow-sm hover:shadow-md hover:shadow-teal-200 transition-all"
-              style={{ fontFamily: "'Inter', sans-serif" }}
-              onClick={() => onNavigate("explore")}
-            >
-              <Sparkles size={14} />
-              Tanya VokaAI
-            </button>
-            <button
-              className="px-4 py-2 rounded-full text-sm font-medium bg-[#1E3A8A] text-white hover:bg-[#1a3278] transition-colors shadow-sm"
+              onClick={onToggleDark}
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-all duration-200 hover:bg-gray-100 group"
               style={{ fontFamily: "'Inter', sans-serif" }}
             >
-              Masuk
+              {/* Pill */}
+              <div
+                className="relative w-11 h-6 rounded-full flex items-center transition-colors duration-300"
+                style={{ backgroundColor: isDark ? "#313131" : "#e5e7eb" }}
+              >
+                {/* Knob */}
+                <div
+                  className="absolute rounded-full bg-white shadow flex items-center justify-center transition-all duration-300"
+                  style={{
+                    width: "18px",
+                    height: "18px",
+                    left: isDark ? "22px" : "3px",
+                    boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
+                  }}
+                >
+                  {isDark
+                    ? <Moon size={10} className="text-[#313131]" />
+                    : <Sun size={10} className="text-amber-500" />
+                  }
+                </div>
+              </div>
+              {/* Label */}
+              <span
+                className="text-xs font-semibold"
+                style={{ color: "#313131" }}
+              >
+                {isDark ? "Dark" : "Light"}
+              </span>
             </button>
           </div>
 
-          {/* Mobile toggle */}
+          {/* Mobile hamburger */}
           <button
             className="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -96,16 +123,27 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
               {link.label}
             </button>
           ))}
-          <div className="pt-3 flex gap-2">
+          <div className="pt-3 border-t border-gray-100">
             <button
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-sm font-medium bg-gradient-to-r from-[#14B8A6] to-[#0d9488] text-white"
-              onClick={() => { onNavigate("explore"); setMobileOpen(false); }}
+              onClick={onToggleDark}
+              className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-gray-50"
+              style={{ color: "#313131" }}
             >
-              <Sparkles size={14} />
-              Tanya VokaAI
-            </button>
-            <button className="flex-1 py-2.5 rounded-full text-sm font-medium bg-[#1E3A8A] text-white">
-              Masuk
+              <div
+                className="relative w-11 h-6 rounded-full flex items-center transition-colors duration-300"
+                style={{ backgroundColor: isDark ? "#313131" : "#e5e7eb" }}
+              >
+                <div
+                  className="absolute rounded-full bg-white shadow flex items-center justify-center transition-all duration-300"
+                  style={{ width: "18px", height: "18px", left: isDark ? "22px" : "3px" }}
+                >
+                  {isDark
+                    ? <Moon size={10} className="text-[#313131]" />
+                    : <Sun size={10} className="text-amber-500" />
+                  }
+                </div>
+              </div>
+              {isDark ? "Mode Gelap Aktif" : "Mode Terang Aktif"}
             </button>
           </div>
         </div>
@@ -113,4 +151,3 @@ export function Navbar({ currentPage, onNavigate }: NavbarProps) {
     </nav>
   );
 }
-

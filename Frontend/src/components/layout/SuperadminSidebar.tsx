@@ -1,7 +1,7 @@
-import { LayoutDashboard, Users, BookOpen, Building2, Settings, FileText, BarChart2, Globe, Sparkles } from "lucide-react";
+import { LayoutDashboard, Users, BookOpen, Building2, Settings, FileText, BarChart2, Globe, Sparkles, Tag, Bot } from "lucide-react";
 
 interface SuperadminSidebarProps {
-  activePage: "superadmin" | "superadmin-polytechnic" | "superadmin-campus-admin" | "superadmin-ai-cms" | string;
+  activePage: "superadmin" | "superadmin-polytechnic" | "superadmin-campus-admin" | "superadmin-ai-cms" | "superadmin-categories" | string;
   onNavigate: (page: string) => void;
   sidebarCollapsed?: boolean;
 }
@@ -11,8 +11,9 @@ export function SuperadminSidebar({ activePage, onNavigate, sidebarCollapsed = f
     { id: "superadmin", icon: <LayoutDashboard size={18} />, label: "National Analytics" },
     { id: "superadmin-polytechnic", icon: <Building2 size={18} />, label: "Master Politeknik" },
     { id: "superadmin-campus-admin", icon: <Users size={18} />, label: "Akun Campus Admin" },
+    { id: "superadmin-categories", icon: <Tag size={18} />, label: "Kategori Proyek" },
     { id: "superadmin-ai-cms", icon: <Sparkles size={18} />, label: "AI CMS Copilot" },
-    { id: "settings", icon: <Settings size={18} />, label: "Pengaturan" },
+    { id: "superadmin-ai-management", icon: <Bot size={18} />, label: "Manajemen AI" },
   ];
 
   return (

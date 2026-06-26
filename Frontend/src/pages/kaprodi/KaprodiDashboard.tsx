@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   LayoutDashboard, BookOpen, MessageSquare, Bell, Search,
   Plus, Eye, Clock, CheckCircle, MoreHorizontal, ChevronRight,
   Star, Tag, Edit, Trash2, Upload, Globe, ArrowUpRight,
   AlertCircle, Download, User, Mail, Phone, ExternalLink, GraduationCap
 } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 
 interface KaprodiDashboardProps {
   onNavigate: (page: string, data?: any) => void;
 }
+
+const VISIT_DATA = [
+  { day: "Sen", visits: 240 },
+  { day: "Sel", visits: 390 },
+  { day: "Rab", visits: 560 },
+  { day: "Kam", visits: 340 },
+  { day: "Jum", visits: 490 },
+  { day: "Sab", visits: 280 },
+  { day: "Min", visits: 230 },
+];
 
 const MY_PROJECTS = [
   {
@@ -110,6 +121,89 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
   const [addSuccess, setAddSuccess] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<any | null>(null);
   const [replyText, setReplyText] = useState("");
+  
+  const [allProjects, setAllProjects] = useState<any[]>([]);
+  const [recentProjects, setRecentProjects] = useState<any[]>([]);
+  const [inquiries, setInquiries] = useState<any[]>(INQUIRIES);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("http://localhost:8000/api/projects")
+      .then(res => res.json())
+      .then(data => {
+        const mapped = data.map((d: any) => ({
+          id: d.project_id || d.id,
+          title: d.judul,
+          subtitle: d.subtitle,
+          student: d.teamLeader || (d.members && d.members.length > 0 ? d.members[0].nama : "Mahasiswa"),
+          year: new Date(d.created_at).getFullYear(),
+          trl: 5,
+          views: d.jumlah_dilihat || 0,
+          inquiries: 0,
+          status: d.is_published ? "published" : "draft",
+          category: d.kategori || "Umum",
+          rating: 0,
+          image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=80&h=60&fit=crop",
+          originalData: d
+        }));
+        
+        mapped.sort((a: any, b: any) => b.id - a.id);
+        
+        setAllProjects(mapped);
+        setRecentProjects(mapped.slice(0, 4));
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+
+    fetch("http://localhost:8000/api/project-inquiries")
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.data) {
+          const mapped = data.data.map((d: any) => ({
+            id: d.inquiry_id,
+            from: d.instansi || "Individu / Umum",
+            contact: d.nama_pengirim,
+            email: d.email_pengirim,
+            phone: d.nomor_telepon_pengirim,
+            project: d.project ? d.project.judul : "Proyek Tidak Diketahui",
+            type: "Kolaborasi / Minat Proyek",
+            message: d.pesan,
+            time: new Date(d.created_at).toLocaleDateString('id-ID'),
+            status: d.status.toLowerCase() === "new" ? "new" : "read",
+            originalData: d
+          }));
+          setInquiries(mapped);
+        }
+      })
+      .catch(err => console.error(err));
+  }, []);
+
+  const handleOpenInquiry = async (inq: any) => {
+    setSelectedInquiry(inq);
+    
+    if (inq.status === 'new') {
+      setInquiries(prev => prev.map(i => i.id === inq.id ? { ...i, status: 'read' } : i));
+      
+      try {
+        const payload = {
+          project_id: inq.originalData.project_id,
+          nama_pengirim: inq.originalData.nama_pengirim,
+          email_pengirim: inq.originalData.email_pengirim,
+          nomor_telepon_pengirim: inq.originalData.nomor_telepon_pengirim,
+          instansi: inq.originalData.instansi,
+          pesan: inq.originalData.pesan,
+          status: "Read"
+        };
+        await fetch(`http://localhost:8000/api/project-inquiries/update/${inq.id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error("Gagal update status", e);
+      }
+    }
+  };
 
   const handleReply = () => {
     if (replyText.trim()) {
@@ -126,10 +220,10 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
     }, 2000);
   };
 
-  const publishedCount = MY_PROJECTS.filter((p) => p.status === "published").length;
-  const totalViews = MY_PROJECTS.reduce((s, p) => s + p.views, 0);
-  const totalInquiries = MY_PROJECTS.reduce((s, p) => s + p.inquiries, 0);
-  const newInquiries = INQUIRIES.filter((i) => i.status === "new").length;
+  const publishedCount = allProjects.filter((p) => p.status === "published").length;
+  const totalViews = allProjects.reduce((s, p) => s + p.views, 0);
+  const totalInquiries = inquiries.length;
+  const newInquiries = inquiries.filter((i) => i.status === "new").length;
 
   return (
     <div className="flex h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -184,20 +278,47 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
               ))}
             </div>
 
+            {/* Traffic Chart */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Traffic Pengunjung Prodi (7 Hari)</h3>
+                <div className="flex gap-2">
+                  {["7D", "30D", "90D"].map((p) => (
+                    <button key={p} className={`px-3 py-1 rounded-lg text-xs font-medium ${p === "7D" ? "bg-[#1E3A8A] text-white" : "text-gray-500 hover:bg-gray-100"}`}>
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={VISIT_DATA}>
+                  <defs>
+                    <linearGradient id="visitGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid #E5E7EB", fontSize: "12px" }} />
+                  <Area type="monotone" dataKey="visits" stroke="#2563EB" strokeWidth={3} fillOpacity={1} fill="url(#visitGrad)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+
             <div className="grid lg:grid-cols-2 gap-6">
               {/* Projects */}
               <div className="bg-white rounded-2xl border border-gray-100 p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Manajemen Proyek</h3>
-                  <button
-                    onClick={() => setShowAddProject(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-[#2563EB] border border-[#2563EB]/20 hover:bg-blue-50"
-                  >
-                    <Plus size={12} /> Tambah
-                  </button>
+                  <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Proyek Terbaru</h3>
                 </div>
                 <div className="space-y-3">
-                  {MY_PROJECTS.map((proj) => (
+                  {loading ? (
+                    <div className="text-center py-4 text-gray-500 text-sm">Memuat proyek...</div>
+                  ) : recentProjects.length === 0 ? (
+                    <div className="text-center py-4 text-gray-500 text-sm">Belum ada proyek terbaru.</div>
+                  ) : recentProjects.map((proj) => (
                     <div
                       key={proj.id}
                       className="flex gap-3 p-3 rounded-xl border border-gray-100 hover:border-blue-100 hover:bg-blue-50/30 transition-all cursor-pointer group"
@@ -212,23 +333,24 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
                             {proj.status === "published" ? "Publik" : "Draft"}
                           </span>
                         </div>
+                        <div className="text-xs text-gray-500 mt-0.5 truncate">{proj.subtitle}</div>
                         <div className="text-xs text-gray-400 mt-0.5">Mhs: {proj.student} • {proj.year}</div>
                         <div className="flex items-center gap-3 mt-1.5 text-[10px] text-gray-400">
                           <span className="flex items-center gap-1"><Eye size={10} /> {proj.views.toLocaleString()}</span>
                           <span className="flex items-center gap-1"><MessageSquare size={10} /> {proj.inquiries}</span>
                           {proj.rating > 0 && <span className="flex items-center gap-1"><Star size={10} className="text-amber-400" /> {proj.rating}</span>}
-                          <span className="flex items-center gap-1">
-                            <div className="flex gap-0.5">
-                              {[...Array(9)].map((_, j) => (
-                                <div key={j} className={`w-1 h-1 rounded-full ${j < proj.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`} />
-                              ))}
-                            </div>
-                            TRL {proj.trl}
-                          </span>
                         </div>
                       </div>
                     </div>
                   ))}
+                  {!loading && recentProjects.length > 0 && (
+                    <button 
+                      onClick={() => onNavigate("kaprodi-projects")}
+                      className="w-full py-2.5 mt-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+                    >
+                      Lihat Semua Proyek
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -242,11 +364,15 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
                     </span>
                   )}
                 </div>
-                <div className="space-y-3">
-                  {INQUIRIES.map((inq) => (
+                <div className="space-y-3 mt-4">
+                  {loading ? (
+                    <div className="text-center py-4 text-gray-500 text-sm">Memuat inquiry...</div>
+                  ) : inquiries.length === 0 ? (
+                    <div className="text-center py-4 text-gray-500 text-sm">Belum ada inquiry.</div>
+                  ) : inquiries.slice(0, 3).map((inq) => (
                     <div
                       key={inq.id}
-                      onClick={() => setSelectedInquiry(inq)}
+                      onClick={() => handleOpenInquiry(inq)}
                       className={`p-4 rounded-xl border cursor-pointer transition-all hover:shadow-sm ${inq.status === "new" ? "border-blue-100 bg-blue-50/30" : "border-gray-100 hover:border-gray-200"
                         }`}
                     >

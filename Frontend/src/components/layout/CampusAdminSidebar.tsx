@@ -10,7 +10,7 @@ export function CampusAdminSidebar({ activePage, onNavigate }: CampusAdminSideba
     { id: "campus-admin", icon: <LayoutDashboard size={18} />, label: "Dashboard Analitik" },
     { id: "campus-admin-kaprodi", icon: <Users size={18} />, label: "Manajemen Kaprodi" },
     { id: "campus-admin-ai", icon: <MessageSquare size={18} />, label: "AI Needs Inbox" },
-    { id: "campus-admin-settings", icon: <Settings size={18} />, label: "Pengaturan" },
+    { id: "campus-admin-settings", icon: <Settings size={18} />, label: "Pengaturan Profil" },
   ];
 
   return (
@@ -34,11 +34,10 @@ export function CampusAdminSidebar({ activePage, onNavigate }: CampusAdminSideba
           <button
             key={item.id}
             onClick={() => onNavigate(item.id)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
-              activePage === item.id
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${activePage === item.id
                 ? "bg-[#1E3A8A]/10 text-[#1E3A8A] font-medium"
                 : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-            }`}
+              }`}
           >
             {item.icon}
             {item.label}

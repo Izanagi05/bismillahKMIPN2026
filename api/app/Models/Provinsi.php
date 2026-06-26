@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Provinsi extends Model
 {
     use HasFactory;
-    protected $table = 'provinsi';
+    protected $table = 'provinsis';
     protected $primaryKey = 'provinsi_id';
     public $timestamps = false;
 

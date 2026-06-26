@@ -16,8 +16,15 @@ class Project extends Model
         'politeknik_prodi_id',
         'kategori_id',
         'judul',
+        'slug',
+        'subtitle',
         'deskripsi_singkat',
         'deskripsi_detail',
+        'tags',
+        'hardware_spec',
+        'software_spec',
+        'ml_spec',
+        'awards',
         'thumbnail_url',
         'demo_url',
         'dokumentasi_url',
@@ -26,4 +33,14 @@ class Project extends Model
         'jumlah_bookmark',
         'is_published',
     ];
+
+    public function members()
+    {
+        return $this->hasMany(ProjectMember::class, 'project_id', 'project_id');
+    }
+
+    public function supervisors()
+    {
+        return $this->hasMany(ProjectSupervisor::class, 'project_id', 'project_id');
+    }
 }

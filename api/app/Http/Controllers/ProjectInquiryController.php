@@ -10,8 +10,7 @@ class ProjectInquiryController extends Controller
 {
     public function index()
     {
-        $data = ProjectInquiry::orderBy('inquiry_id', 'desc')
-            ->get();
+        $data = ProjectInquiry::with('project')->orderBy('inquiry_id', 'desc')->get();
 
         return response()->json([
             'success' => true,

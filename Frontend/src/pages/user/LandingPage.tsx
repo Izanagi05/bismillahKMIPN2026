@@ -5,6 +5,7 @@ import {
   CheckCircle, MessageSquare, FlaskConical, Leaf, Wrench, Monitor,
   HeartPulse, Lightbulb, Play
 } from "lucide-react";
+import { CardComponent } from "../../components/user/CardComponent";
 
 interface LandingPageProps {
   onNavigate: (page: string, data?: any) => void;
@@ -141,6 +142,38 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const [typingText, setTypingText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [aiThinking, setAiThinking] = useState(false);
+  
+  const [featuredProjects, setFeaturedProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("http://localhost:8000/api/projects")
+      .then(res => res.json())
+      .then(data => {
+        const mapped = data.map((d: any) => ({
+          id: d.project_id || d.id,
+          title: d.judul,
+          subtitle: d.subtitle || "",
+          desc: d.deskripsi_singkat || d.deskripsi_detail,
+          category: d.kategori || "Umum",
+          campus: "Politeknik Negeri",
+          prodi: "Program Studi",
+          trl: 6,
+          tags: d.tags ? d.tags.split(',') : [],
+          image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop",
+          color: "from-blue-500 to-cyan-500",
+          rating: 0,
+          views: d.jumlah_dilihat || 0,
+          originalData: d
+        }));
+        
+        // just take the 6 latest projects as featured
+        mapped.sort((a: any, b: any) => b.id - a.id);
+        setFeaturedProjects(mapped.slice(0, 6));
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     const phrase = TYPING_PHRASES[typingIdx];
@@ -286,10 +319,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 Jelajahi Inovasi
                 <ArrowRight size={16} />
               </button>
-              {/* <button className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-white text-gray-700 font-semibold border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all">
-                <Play size={16} className="fill-current" />
-                Tonton Demo
-              </button> */}
             </div>
           </div>
         </div>
@@ -375,74 +404,12 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURED_PROJECTS.map((project) => (
-              <div
-                key={project.id}
-                onClick={() => onNavigate("project-detail", project)}
-                className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-blue-900/5 transition-all hover:-translate-y-1 cursor-pointer group"
-              >
-                {/* Image */}
-                <div className="relative h-48 overflow-hidden">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = "none";
-                      target.parentElement!.style.background = `linear-gradient(135deg, var(--tw-gradient-stops))`;
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                  <div className="absolute top-3 right-3">
-                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/90 backdrop-blur-sm text-xs font-semibold text-amber-600">
-                      <Star size={10} className="fill-amber-400 text-amber-400" />
-                      {project.rating}
-                    </div>
-                  </div>
-                  <div className="absolute bottom-3 left-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white bg-gradient-to-r ${project.color}`}>
-                      {project.category}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-5">
-                  <h3 className="text-gray-900 font-semibold mb-2 group-hover:text-[#2563EB] transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                    {project.title}
-                  </h3>
-                  <p className="text-gray-500 text-sm leading-relaxed mb-4 line-clamp-2">{project.desc}</p>
-
-                  {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    {project.tags.map((tag) => (
-                      <span key={tag} className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-xs font-medium">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Footer */}
-                  <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                    <div>
-                      <div className="text-xs text-gray-400">{project.campus}</div>
-                      <div className="text-xs font-medium text-gray-600 mt-0.5">{project.prodi}</div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <div className="flex items-center gap-1">
-                        {[...Array(9)].map((_, j) => (
-                          <div
-                            key={j}
-                            className={`h-1.5 w-1.5 rounded-full ${j < project.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`}
-                          />
-                        ))}
-                      </div>
-                      <div className="text-xs text-gray-400">TRL {project.trl}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {loading ? (
+              <div className="col-span-3 text-center py-8 text-gray-500">Memuat inovasi unggulan...</div>
+            ) : featuredProjects.length === 0 ? (
+              <div className="col-span-3 text-center py-8 text-gray-500">Belum ada proyek yang tersedia.</div>
+            ) : featuredProjects.map((project) => (
+              <CardComponent key={project.id} project={project} variant="landing" onClick={() => onNavigate("project-detail", project)} />
             ))}
           </div>
         </div>
@@ -551,14 +518,17 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center gap-2">
+              <div className="mt-4 flex items-center gap-2 relative">
                 <input
-                  placeholder="Ketik pertanyaan Anda..."
-                  className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white text-sm placeholder-blue-300 outline-none focus:border-[#14B8A6]"
+                  readOnly
+                  placeholder={typingText ? `Contoh: ${typingText}` : "Ketik kebutuhan Anda..."}
+                  className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white text-sm placeholder-blue-300 outline-none focus:border-[#14B8A6] cursor-default"
                 />
-                <button className="p-2 rounded-xl bg-[#14B8A6] text-white hover:bg-[#0d9488]">
+                <button className="p-2 rounded-xl bg-[#14B8A6] text-white hover:bg-[#0d9488] cursor-default">
                   <ArrowRight size={16} />
                 </button>
+                {/* Overlay to catch clicks and redirect to explore if needed */}
+                <div className="absolute inset-0 cursor-pointer" onClick={() => onNavigate("explore")} title="Coba VokaAI Sekarang"></div>
               </div>
             </div>
           </div>

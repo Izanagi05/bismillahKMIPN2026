@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Plus, Eye, MessageSquare, Star, CheckCircle,
   Search, Filter, BookOpen, Edit2, Trash2,
@@ -9,91 +9,51 @@ import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 interface ProjectManagementProps {
   onNavigate: (page: string, data?: any) => void;
 }
-
-const SAMPLE_PROJECTS = [
-  {
-    id: 1,
-    title: "AquaMonitor IoT",
-    description: "Sistem monitoring kualitas air tambak berbasis IoT dan machine learning untuk prediksi kondisi air secara real-time.",
-    category: "AgriTech",
-    student: "Dian Pratama",
-    supervisor: "Dr. Hendra W.",
-    trl: 6,
-    views: 2840,
-    inquiries: 12,
-    status: "published",
-    rating: 4.9,
-    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=120&h=80&fit=crop",
-    docLink: "https://drive.google.com/example",
-    demoUrl: "https://youtube.com/example",
-    contactEmail: "elektronika@polban.ac.id",
-    contactPhone: "+62 812-3456-7890",
-    publishedAt: "15 Jan 2024",
-  },
-  {
-    id: 2,
-    title: "CropScan AI v2",
-    description: "Deteksi penyakit tanaman padi menggunakan computer vision berbasis deep learning.",
-    category: "AgriTech",
-    student: "Siti Rahayu",
-    supervisor: "Dr. Hendra W.",
-    trl: 5,
-    views: 1450,
-    inquiries: 7,
-    status: "published",
-    rating: 4.7,
-    image: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=120&h=80&fit=crop",
-    docLink: "https://github.com/example",
-    demoUrl: "",
-    contactEmail: "elektronika@polban.ac.id",
-    contactPhone: "+62 812-3456-7890",
-    publishedAt: "20 Feb 2024",
-  },
-  {
-    id: 3,
-    title: "SmartGrid Monitor",
-    description: "Sistem monitoring jaringan listrik pintar untuk deteksi gangguan dan optimasi distribusi energi.",
-    category: "Energi Terbarukan",
-    student: "Ahmad Fauzi",
-    supervisor: "Dr. Hendra W.",
-    trl: 4,
-    views: 890,
-    inquiries: 3,
-    status: "published",
-    rating: 4.4,
-    image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=120&h=80&fit=crop",
-    docLink: "https://drive.google.com/example2",
-    demoUrl: "",
-    contactEmail: "elektronika@polban.ac.id",
-    contactPhone: "+62 812-3456-7890",
-    publishedAt: "5 Mar 2024",
-  },
-  {
-    id: 4,
-    title: "HydroponicsBot Auto",
-    description: "Robot otomatis untuk pengelolaan sistem hidroponik dengan sensor nutrisi dan kontrol pH.",
-    category: "AgriTech",
-    student: "Nurul Hidayah",
-    supervisor: "Dr. Hendra W.",
-    trl: 3,
-    views: 0,
-    inquiries: 0,
-    status: "draft",
-    rating: 0,
-    image: "https://images.unsplash.com/photo-1416169607655-0c2b3ce2e1cc?w=120&h=80&fit=crop",
-    docLink: "",
-    demoUrl: "",
-    contactEmail: "elektronika@polban.ac.id",
-    contactPhone: "+62 812-3456-7890",
-    publishedAt: "",
-  },
-];
-
 export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
-  const [projects, setProjects] = useState(SAMPLE_PROJECTS);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const fetchProjects = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch("http://localhost:8000/api/projects");
+      const data = await res.json();
+      
+      const mapped = data.map((d: any) => ({
+        id: d.project_id,
+        title: d.judul,
+        subtitle: d.subtitle,
+        description: d.deskripsi_singkat,
+        category: d.kategori?.nama || "Kategori Inovasi",
+        student: d.members?.find((m: any) => m.peran === "Ketua Tim")?.nama || "Mahasiswa",
+        supervisor: d.supervisors?.[0]?.nama_dosen || "Dosen",
+        views: d.jumlah_dilihat || 0,
+        inquiries: 0,
+        status: d.is_published ? "published" : "draft",
+        rating: 0,
+        image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=120&h=80&fit=crop",
+        docLink: d.dokumentasi_url,
+        demoUrl: d.demo_url,
+        contactEmail: "",
+        contactPhone: "",
+        publishedAt: new Date(d.created_at).toLocaleDateString('id-ID'),
+        // Store original data for edit form
+        originalData: d
+      }));
+      setProjects(mapped);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProjects();
+  }, []);
 
   const filteredProjects = projects.filter((p) => {
     const matchSearch = !searchQuery ||
@@ -106,9 +66,18 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
   const publishedCount = projects.filter((p) => p.status === "published").length;
   const draftCount = projects.filter((p) => p.status === "draft").length;
 
-  const handleDelete = (id: number) => {
-    setProjects((prev) => prev.filter((p) => p.id !== id));
-    setDeleteConfirm(null);
+  const handleDelete = async (id: number) => {
+    try {
+      const res = await fetch(`http://localhost:8000/api/projects/${id}`, {
+        method: "DELETE"
+      });
+      if (!res.ok) throw new Error("Gagal menghapus proyek");
+      
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+      setDeleteConfirm(null);
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
 
   return (
@@ -212,12 +181,11 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
                             {proj.status === "published" ? "Publik" : "Draft"}
                           </span>
                         </div>
-                        <div className="text-xs text-gray-400 truncate mb-1.5">{proj.description}</div>
+                        <div className="text-xs text-gray-400 truncate mb-1.5">{proj.subtitle}</div>
                         <div className="flex items-center gap-3 text-[11px] text-gray-400">
                           <span className="flex items-center gap-1"><User size={10} /> {proj.student}</span>
                           <span className="flex items-center gap-1"><Users size={10} /> {proj.supervisor}</span>
                           <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600 font-medium">{proj.category}</span>
-                          <span>TRL {proj.trl}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-4 text-[11px] text-gray-400 shrink-0">
@@ -230,7 +198,7 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
                         )}
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
-                            onClick={() => onNavigate("kaprodi-project-form", { mode: "edit", project: proj })}
+                            onClick={() => onNavigate("kaprodi-project-edit", { project: proj.originalData })}
                             className="p-1.5 rounded-lg text-gray-400 hover:bg-blue-50 hover:text-[#2563EB] transition-colors"
                             title="Edit"
                           >

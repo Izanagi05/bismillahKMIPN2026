@@ -4,6 +4,7 @@ import {
   Grid3x3, List, TrendingUp, SlidersHorizontal, BookOpen, Zap,
   Globe, Users, Award, ExternalLink, MessageSquare
 } from "lucide-react";
+import { CardComponent } from "../../components/user/CardComponent";
 
 interface ProjectExploreProps {
   onNavigate: (page: string, data?: any) => void;
@@ -11,20 +12,7 @@ interface ProjectExploreProps {
   initialCategory?: string;
 }
 
-const ALL_PROJECTS = [
-  { id: 1, title: "AquaMonitor IoT", desc: "Sistem monitoring kualitas air tambak berbasis IoT dan machine learning untuk prediksi kondisi air secara real-time.", category: "Teknologi Pertanian", campus: "Politeknik Negeri Bandung", prodi: "Teknik Elektronika", trl: 6, tags: ["IoT", "ML", "Akuakultur"], image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop", rating: 4.9, views: 2840 },
-  { id: 2, title: "UMKMDigital Suite", desc: "Platform manajemen terpadu untuk UMKM mencakup POS, inventori, laporan keuangan, dan marketplace terintegrasi.", category: "Teknologi Bisnis", campus: "Politeknik Elektronika Negeri Surabaya", prodi: "Teknik Informatika", trl: 7, tags: ["Web App", "Mobile", "UMKM"], image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=250&fit=crop", rating: 4.8, views: 3210 },
-  { id: 3, title: "CropScan AI", desc: "Deteksi dini penyakit tanaman padi menggunakan computer vision dan deep learning dengan akurasi 94.7%.", category: "AgriTech", campus: "Politeknik Pertanian Negeri Samarinda", prodi: "Teknologi Hasil Pertanian", trl: 5, tags: ["AI", "Computer Vision", "Pertanian"], image: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&h=250&fit=crop", rating: 4.7, views: 1920 },
-  { id: 4, title: "SmartWaste Sorter", desc: "Robot pemilah sampah otomatis berbasis conveyor dengan klasifikasi sampah menggunakan YOLO v8.", category: "Lingkungan", campus: "Politeknik Manufaktur Negeri Bandung", prodi: "Teknik Mekatronika", trl: 5, tags: ["Robotik", "AI", "Lingkungan"], image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=250&fit=crop", rating: 4.6, views: 1650 },
-  { id: 5, title: "MediCheck Pro", desc: "Sistem triase digital berbasis AI untuk puskesmas dan klinik dengan rekam medis terintegrasi BPJS.", category: "Kesehatan", campus: "Politeknik Kesehatan Kemenkes Jakarta", prodi: "Rekam Medis", trl: 6, tags: ["HealthTech", "AI", "BPJS"], image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&h=250&fit=crop", rating: 4.8, views: 2100 },
-  { id: 6, title: "EnerSolar MPPT", desc: "Kontroler MPPT adaptif untuk panel surya dengan efisiensi konversi 98.2% menggunakan algoritma P&O.", category: "Energi Terbarukan", campus: "Politeknik Negeri Semarang", prodi: "Teknik Elektro", trl: 6, tags: ["Energi", "Elektronika", "MPPT"], image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=400&h=250&fit=crop", rating: 4.7, views: 1780 },
-  { id: 7, title: "PineaPeel Pro", desc: "Mesin pengupas nanas otomatis berkapasitas 200kg/jam dengan sistem sortir kecepatan berbasis sensor.", category: "Manufaktur", campus: "Politeknik Negeri Lampung", prodi: "Teknik Mesin", trl: 6, tags: ["Mesin", "Otomasi", "Agroindustri"], image: "https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=400&h=250&fit=crop", rating: 4.5, views: 1430 },
-  { id: 8, title: "FloodSense Early Warning", desc: "Sistem peringatan dini banjir berbasis sensor tinggi muka air terintegrasi dengan notifikasi SMS dan dashboard real-time.", category: "Lingkungan", campus: "Politeknik Negeri Jakarta", prodi: "Teknik Sipil", trl: 5, tags: ["IoT", "Bencana", "Monitoring"], image: "https://images.unsplash.com/photo-1547683905-f686c993aae5?w=400&h=250&fit=crop", rating: 4.4, views: 1120 },
-  { id: 9, title: "BatikScan Heritage", desc: "Aplikasi pengenalan motif batik nusantara berbasis AI dengan database 500+ motif dan panduan pembuatan digital.", category: "Teknologi Budaya", campus: "Politeknik Seni Yogyakarta", prodi: "Desain Produk", trl: 4, tags: ["AI", "Budaya", "Computer Vision"], image: "https://images.unsplash.com/photo-1513001900722-370f803f498d?w=400&h=250&fit=crop", rating: 4.3, views: 890 },
-  { id: 10, title: "FishNet IoT Tracker", desc: "Sistem pelacak armada kapal nelayan berbasis GPS dan LoRa dengan dashboard monitoring cuaca dan zona penangkapan.", category: "Teknologi Pertanian", campus: "Politeknik Kelautan dan Perikanan Sorong", prodi: "Teknologi Penangkapan Ikan", trl: 5, tags: ["GPS", "LoRa", "Nelayan"], image: "https://images.unsplash.com/photo-1504198458649-3128b932f49e?w=400&h=250&fit=crop", rating: 4.6, views: 1560 },
-  { id: 11, title: "EduTrack LMS Vokasi", desc: "Learning Management System khusus vokasi dengan fitur project-based learning, lab virtual, dan sertifikat digital.", category: "Teknologi Bisnis", campus: "Politeknik Harapan Bersama Tegal", prodi: "Manajemen Informatika", trl: 7, tags: ["EdTech", "LMS", "Sertifikasi"], image: "https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=400&h=250&fit=crop", rating: 4.7, views: 2340 },
-  { id: 12, title: "CompostBot Otomatis", desc: "Robot pengolah kompos otomatis dengan monitoring suhu dan kelembaban serta kontrol aerasi berbasis mikrokontroler.", category: "Lingkungan", campus: "Politeknik Negeri Malang", prodi: "Teknik Mekatronika", trl: 4, tags: ["Robotik", "Lingkungan", "Pertanian"], image: "https://images.unsplash.com/photo-1416169607655-0c2b3ce2e1cc?w=400&h=250&fit=crop", rating: 4.2, views: 760 },
-];
+const INITIAL_PROJECTS: any[] = [];
 
 const CAMPUSES = ["Semua", "Politeknik Negeri Bandung", "Politeknik Elektronika Negeri Surabaya", "Politeknik Negeri Jakarta", "Politeknik Negeri Semarang", "Politeknik Negeri Malang"];
 const CATEGORIES_FILTER = ["Semua", "AgriTech", "Teknologi Bisnis", "Manufaktur", "Kesehatan", "Lingkungan", "Energi Terbarukan", "Teknologi Pertanian", "Teknologi Budaya"];
@@ -51,9 +39,40 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
   const [aiQuery, setAiQuery] = useState(initialQuery);
   const [isSearching, setIsSearching] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(!!initialQuery);
+  
+  const [allProjects, setAllProjects] = useState<any[]>(INITIAL_PROJECTS);
+  const [dataLoading, setDataLoading] = useState(true);
 
-  const filteredProjects = ALL_PROJECTS.filter((p) => {
-    const qMatch = !searchQuery || p.title.toLowerCase().includes(searchQuery.toLowerCase()) || p.desc.toLowerCase().includes(searchQuery.toLowerCase()) || p.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+  useEffect(() => {
+    fetch("http://localhost:8000/api/projects")
+      .then(res => res.json())
+      .then(data => {
+        const mapped = data.map((d: any) => ({
+          id: d.project_id || d.id,
+          title: d.judul,
+          subtitle: d.subtitle || "",
+          desc: d.deskripsi_singkat || d.deskripsi_detail,
+          category: d.kategori || "Umum",
+          campus: "Politeknik Negeri",
+          prodi: "Program Studi",
+          trl: 6,
+          tags: d.tags ? d.tags.split(',') : [],
+          image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop",
+          color: "from-blue-500 to-cyan-500",
+          rating: 0,
+          views: d.jumlah_dilihat || 0,
+          originalData: d
+        }));
+        
+        mapped.sort((a: any, b: any) => b.id - a.id);
+        setAllProjects(mapped);
+      })
+      .catch(err => console.error(err))
+      .finally(() => setDataLoading(false));
+  }, []);
+
+  const filteredProjects = allProjects.filter((p) => {
+    const qMatch = !searchQuery || p.title.toLowerCase().includes(searchQuery.toLowerCase()) || (p.desc && p.desc.toLowerCase().includes(searchQuery.toLowerCase())) || p.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
     const catMatch = selectedCategory === "Semua" || p.category === selectedCategory;
     const campusMatch = selectedCampus === "Semua" || p.campus === selectedCampus;
     const trlMatch = selectedTRL === "Semua" || (selectedTRL === "TRL 1-3" && p.trl <= 3) || (selectedTRL === "TRL 4-6" && p.trl >= 4 && p.trl <= 6) || (selectedTRL === "TRL 7-9" && p.trl >= 7);
@@ -91,7 +110,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
               Eksplorasi Inovasi Vokasi
             </h1>
             <p className="text-blue-200 text-sm">
-              {ALL_PROJECTS.length} inovasi tersedia dari 142 politeknik se-Indonesia
+              {allProjects.length} inovasi tersedia dari 142 politeknik se-Indonesia
             </p>
           </div>
 
@@ -329,8 +348,10 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
               </div>
             </div>
 
-            {/* Projects Grid */}
-            {sortedProjects.length === 0 ? (
+            {/* Projects Grid/List */}
+            {dataLoading ? (
+              <div className="text-center py-20 text-gray-500">Memuat inovasi...</div>
+            ) : sortedProjects.length === 0 ? (
               <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-200">
                 <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
                   <Search size={24} className="text-gray-400" />
@@ -338,87 +359,22 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                 <h3 className="text-gray-900 font-semibold mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Tidak Ada Hasil</h3>
                 <p className="text-gray-500 text-sm mb-4">Tidak ada inovasi yang cocok dengan filter Anda.</p>
                 <button
+                  onClick={() => { setSearchQuery(""); setSelectedCategory("Semua"); setSelectedCampus("Semua"); setSelectedTRL("Semua"); setAiMode(false); }}
                   className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1E3A8A] text-white text-sm font-medium mx-auto hover:bg-[#1a3278]"
                 >
                   <Sparkles size={14} />
-                  Kirim Kebutuhan via VokaAI
+                  Reset Filter Pencarian
                 </button>
               </div>
-            ) : viewMode === "grid" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {sortedProjects.map((project) => (
-                  <div
-                    key={project.id}
-                    onClick={() => onNavigate("project-detail", project)}
-                    className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg hover:shadow-blue-900/5 hover:-translate-y-1 transition-all cursor-pointer group"
-                  >
-                    <div className="relative h-44 overflow-hidden">
-                      <img src={project.image} alt={project.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-                      <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 text-xs font-semibold text-amber-600">
-                        <Star size={10} className="fill-amber-400 text-amber-400" />
-                        {project.rating}
-                      </div>
-                    </div>
-                    <div className="p-4">
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">{project.category}</span>
-                      <h3 className="text-gray-900 font-semibold mt-2 mb-1 text-sm group-hover:text-[#2563EB] transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                        {project.title}
-                      </h3>
-                      <p className="text-gray-500 text-xs leading-relaxed mb-3 line-clamp-2">{project.desc}</p>
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {project.tags.map((tag) => (
-                          <span key={tag} className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-xs">{tag}</span>
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                        <div className="text-xs text-gray-400 truncate max-w-[60%]">{project.prodi}</div>
-                        <div className="flex items-center gap-1">
-                          {[...Array(9)].map((_, j) => (
-                            <div key={j} className={`h-1 w-1 rounded-full ${j < project.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`} />
-                          ))}
-                          <span className="text-xs text-gray-400 ml-1">TRL {project.trl}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             ) : (
-              <div className="space-y-3">
+              <div className={viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "space-y-3"}>
                 {sortedProjects.map((project) => (
-                  <div
-                    key={project.id}
-                    onClick={() => onNavigate("project-detail", project)}
-                    className="bg-white rounded-xl border border-gray-100 p-4 flex gap-4 hover:shadow-md hover:border-[#2563EB]/20 transition-all cursor-pointer group"
-                  >
-                    <img src={project.image} alt={project.title} className="w-20 h-20 rounded-lg object-cover shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 mr-2">{project.category}</span>
-                          <h3 className="text-gray-900 font-semibold text-sm mt-1 group-hover:text-[#2563EB] transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                            {project.title}
-                          </h3>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Star size={12} className="fill-amber-400 text-amber-400" />
-                          <span className="text-xs font-semibold text-gray-700">{project.rating}</span>
-                        </div>
-                      </div>
-                      <p className="text-gray-500 text-xs mt-1 line-clamp-1">{project.desc}</p>
-                      <div className="flex items-center gap-3 mt-2">
-                        <span className="text-xs text-gray-400">{project.campus}</span>
-                        <span className="w-1 h-1 bg-gray-300 rounded-full" />
-                        <div className="flex items-center gap-1">
-                          {[...Array(9)].map((_, j) => (
-                            <div key={j} className={`h-1.5 w-1.5 rounded-full ${j < project.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`} />
-                          ))}
-                          <span className="text-xs text-gray-400 ml-1">TRL {project.trl}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <CardComponent 
+                    key={project.id} 
+                    project={project} 
+                    variant={viewMode} 
+                    onClick={() => onNavigate("project-detail", project)} 
+                  />
                 ))}
               </div>
             )}

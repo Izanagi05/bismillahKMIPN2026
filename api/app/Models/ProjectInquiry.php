@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class ProjectInquiry extends Model
 {
     use HasFactory;
-      protected $table = 'project_inquiries';
+    
+    protected $table = 'project_inquiries';
     protected $primaryKey = 'inquiry_id';
 
     protected $fillable = [
@@ -20,5 +21,10 @@ class ProjectInquiry extends Model
         'pesan',
         'status',
     ];
+
+    public function project()
+    {
+        return $this->belongsTo(Project::class, 'project_id', 'project_id');
+    }
 }
 

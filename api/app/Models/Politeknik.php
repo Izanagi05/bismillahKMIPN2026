@@ -12,7 +12,7 @@ class Politeknik extends Model
     protected $primaryKey = 'politeknik_id';
 
     protected $fillable = [
-        // 'provinsi_id',
+        'provinsi_id',
         'nama',
         'singkatan',
         'akreditasi',

@@ -11,5 +11,5 @@ class ProjectSupervisor extends Model
     protected $table = 'project_supervisors';
     protected $primaryKey = 'supervisor_id';
 
-    protected $fillable = ['project_id', 'nama_dosen'];
+    protected $fillable = ['project_id', 'nama_dosen', 'spesialisasi'];
 }

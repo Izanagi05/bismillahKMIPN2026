@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
+import Lenis from "lenis";
 import { Navbar } from "./components/layout/Navbar";
+import { Login } from "./pages/auth/Login";
 import { LandingPage } from "./pages/user/LandingPage";
 import { ProjectExplore } from "./pages/user/ProjectExplore";
 import { ProjectDetail } from "./pages/user/ProjectDetail";
+import { About } from "./pages/user/About";
 import { VokaAI } from "./pages/user/VokaAI";
 import { SuperadminDashboard } from "./pages/superadmin/SuperadminDashboard";
 import { PolytechnicManagement } from "./pages/superadmin/PolytechnicManagement";
@@ -10,14 +13,20 @@ import { PolytechnicForm } from "./pages/superadmin/PolytechnicForm";
 import { CampusAdminManagement } from "./pages/superadmin/CampusAdminManagement";
 import { CampusAdminForm } from "./pages/superadmin/CampusAdminForm";
 import { AICMSCopilot } from "./pages/superadmin/AICMSCopilot";
+import { CategoryManagement } from "./pages/superadmin/CategoryManagement";
+import { CategoryForm } from "./pages/superadmin/CategoryForm";
+import { AIManagement } from "./pages/superadmin/AIManagement";
 import { CampusAdminDashboard } from "./pages/campus-admin/CampusAdminDashboard";
 import { KaprodiManagement } from "./pages/campus-admin/KaprodiManagement";
 import { KaprodiForm } from "./pages/campus-admin/KaprodiForm";
 import { AIInbox } from "./pages/campus-admin/AIInbox";
+import { CampusAdminSettings } from "./pages/campus-admin/CampusAdminSettings";
 import { KaprodiDashboard } from "./pages/kaprodi/KaprodiDashboard";
 import { ProjectManagement } from "./pages/kaprodi/ProjectManagement";
 import { ProjectForm } from "./pages/kaprodi/ProjectForm";
+import { ProjectFormEdit } from "./pages/kaprodi/ProjectFormEdit";
 import { InterestForm } from "./pages/kaprodi/InterestForm";
+import { KaprodiSettings } from "./pages/kaprodi/KaprodiSettings";
 
 
 type Page =
@@ -25,41 +34,101 @@ type Page =
   | "explore"
   | "project-detail"
   | "about"
+  | "login"
   | "superadmin"
   | "superadmin-polytechnic"
   | "superadmin-polytechnic-form"
   | "superadmin-campus-admin"
   | "superadmin-campus-admin-form"
   | "superadmin-ai-cms"
+  | "superadmin-categories"
+  | "superadmin-category-form"
+  | "superadmin-ai-management"
   | "campus-admin"
   | "campus-admin-kaprodi"
   | "campus-admin-kaprodi-form"
   | "campus-admin-ai"
+  | "campus-admin-settings"
   | "kaprodi"
   | "kaprodi-projects"
   | "kaprodi-project-form"
-  | "kaprodi-interest";
+  | "kaprodi-project-edit"
+  | "kaprodi-interest"
+  | "kaprodi-settings";
 
 const DASHBOARD_PAGES: Page[] = [
   "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-form",
   "superadmin-campus-admin", "superadmin-campus-admin-form", "superadmin-ai-cms",
-  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai",
-  "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-interest",
+  "superadmin-categories", "superadmin-category-form", "superadmin-ai-management",
+  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai", "campus-admin-settings",
+  "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-project-edit", "kaprodi-interest", "kaprodi-settings",
 ];
 
 const ALL_PAGES = [
-  "explore", "project-detail", "about",
+  "explore", "project-detail", "about", "login",
   "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-form",
   "superadmin-campus-admin", "superadmin-campus-admin-form", "superadmin-ai-cms",
-  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai",
-  "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-interest",
+  "superadmin-categories", "superadmin-category-form", "superadmin-ai-management",
+  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai", "campus-admin-settings",
+  "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-project-edit", "kaprodi-interest", "kaprodi-settings",
 ];
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>("landing");
   const [pageData, setPageData] = useState<any>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [exploreQuery, setExploreQuery] = useState("");
   const [exploreCategory, setExploreCategory] = useState("");
+  const [isDark, setIsDark] = useState(() => {
+    const stored = localStorage.getItem("innoforge-theme");
+    return stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+
+  const toggleDark = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      if (next) {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("innoforge-theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("innoforge-theme", "light");
+      }
+      return next;
+    });
+  };
+
+  // Apply persisted theme on mount
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, []);
+
+  // Lenis Smooth Scroll
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      prevent: (node: Element) => 
+        node.classList?.contains('overflow-y-auto') || 
+        node.classList?.contains('overflow-auto') || 
+        node.hasAttribute('data-lenis-prevent')
+    });
+
+    function raf(time: number) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+
+    requestAnimationFrame(raf);
+
+    return () => {
+      lenis.destroy();
+    };
+  }, []);
 
   useEffect(() => {
     const parsePath = () => {
@@ -67,7 +136,12 @@ export default function App() {
       if (path === "") {
         setCurrentPage("landing");
       } else if (ALL_PAGES.includes(path)) {
-        setCurrentPage(path as Page);
+        if (DASHBOARD_PAGES.includes(path as Page) && !isAuthenticated) {
+          setCurrentPage("login");
+          window.history.replaceState(null, "", "/login");
+        } else {
+          setCurrentPage(path as Page);
+        }
       }
     };
 
@@ -77,7 +151,13 @@ export default function App() {
   }, []);
 
   const navigate = (page: string, data?: any) => {
-    const p = page as Page;
+    console.log("Navigating to:", page);
+    let p = page as Page;
+
+    if (DASHBOARD_PAGES.includes(p) && !isAuthenticated) {
+      p = "login";
+    }
+
     setCurrentPage(p);
     setPageData(data || null);
 
@@ -89,8 +169,16 @@ export default function App() {
       setExploreCategory("");
     }
 
-    const path = p === "landing" ? "/" : `/${p}`;
-    if (window.location.pathname !== path) {
+    let path = p === "landing" ? "/" : `/${p}`;
+    
+    if (p === "project-detail" && data) {
+      const id = data.project_id || data.id;
+      if (id) {
+        path += `?id=${id}`;
+      }
+    }
+
+    if (window.location.pathname + window.location.search !== path) {
       window.history.pushState(null, "", path);
     }
 
@@ -98,7 +186,7 @@ export default function App() {
   };
 
   const isDashboard = DASHBOARD_PAGES.includes(currentPage);
-  const showPublicNav = !isDashboard;
+  const showPublicNav = !isDashboard && currentPage !== "login";
 
 
   return (
@@ -108,7 +196,7 @@ export default function App() {
     >
       {/* Navbar for public pages */}
       {showPublicNav && (
-        <Navbar currentPage={currentPage} onNavigate={navigate} />
+        <Navbar currentPage={currentPage} onNavigate={navigate} isDark={isDark} onToggleDark={toggleDark} />
       )}
 
       {/* Page Content */}
@@ -129,23 +217,12 @@ export default function App() {
       )}
 
       {currentPage === "about" && (
-        <div className="pt-20 min-h-screen bg-white flex items-center justify-center">
-          <div className="text-center">
-            <div className="text-6xl mb-4">🏛️</div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-              Tentang InnoForge
-            </h1>
-            <p className="text-gray-500 max-w-lg">
-              Halaman ini sedang dalam pengembangan. Kembali ke{" "}
-              <button
-                onClick={() => navigate("landing")}
-                className="text-[#2563EB] underline"
-              >
-                Beranda
-              </button>
-            </p>
-          </div>
-        </div>
+        <About onNavigate={navigate} />
+      )}
+
+      {/* ── Auth ── */}
+      {currentPage === "login" && (
+        <Login onNavigate={navigate} onLoginSuccess={() => setIsAuthenticated(true)} />
       )}
 
       {/* ── Superadmin ── */}
@@ -181,6 +258,22 @@ export default function App() {
         <AICMSCopilot onNavigate={navigate} />
       )}
 
+      {currentPage === "superadmin-categories" && (
+        <CategoryManagement onNavigate={navigate} />
+      )}
+
+      {currentPage === "superadmin-category-form" && (
+        <CategoryForm
+          onNavigate={navigate}
+          mode={pageData?.mode || "create"}
+          category={pageData?.category}
+        />
+      )}
+
+      {currentPage === "superadmin-ai-management" && (
+        <AIManagement onNavigate={navigate} />
+      )}
+
       {/* ── Campus Admin ── */}
       {currentPage === "campus-admin" && (
         <CampusAdminDashboard onNavigate={navigate} />
@@ -202,6 +295,10 @@ export default function App() {
         <AIInbox onNavigate={navigate} />
       )}
 
+      {currentPage === "campus-admin-settings" && (
+        <CampusAdminSettings onNavigate={navigate} />
+      )}
+
       {/* ── Kaprodi ── */}
       {currentPage === "kaprodi" && (
         <KaprodiDashboard onNavigate={navigate} />
@@ -214,13 +311,22 @@ export default function App() {
       {currentPage === "kaprodi-project-form" && (
         <ProjectForm
           onNavigate={navigate}
-          mode={pageData?.mode || "create"}
+        />
+      )}
+
+      {currentPage === "kaprodi-project-edit" && (
+        <ProjectFormEdit
+          onNavigate={navigate}
           project={pageData?.project}
         />
       )}
 
       {currentPage === "kaprodi-interest" && (
         <InterestForm onNavigate={navigate} />
+      )}
+
+      {currentPage === "kaprodi-settings" && (
+        <KaprodiSettings onNavigate={navigate} />
       )}
 
       {/* VokaAI Floating Chat — only on public pages */}
@@ -230,3 +336,4 @@ export default function App() {
     </div>
   );
 }
+ 

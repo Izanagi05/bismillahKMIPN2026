@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, CheckCircle, ChevronDown, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle, ChevronDown, Upload, Plus, X } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 
 interface ProjectFormProps {
@@ -8,11 +8,7 @@ interface ProjectFormProps {
   mode?: "create" | "edit";
 }
 
-const CATEGORIES = [
-  "IoT & Embedded Systems", "AgriTech", "HealthTech", "EdTech",
-  "Manufaktur", "Lingkungan", "Energi Terbarukan", "Smart City",
-  "Kelautan & Perikanan", "Lainnya",
-];
+const CATEGORIES = ["AgriTech", "Energi Terbarukan", "Smart City", "Kesehatan", "Teknologi Bisnis"];
 
 const TRL_DESCRIPTIONS: Record<number, string> = {
   1: "Prinsip dasar teknologi telah diamati", 2: "Formulasi konsep teknologi",
@@ -22,44 +18,96 @@ const TRL_DESCRIPTIONS: Record<number, string> = {
   9: "Sistem teruji sukses secara operasional",
 };
 
-export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFormProps) {
-  const isEdit = mode === "edit" && project;
-
+export function ProjectForm({ onNavigate }: ProjectFormProps) {
   const [form, setForm] = useState({
-    title: isEdit ? project.title : "",
-    description: isEdit ? project.description : "",
-    category: isEdit ? project.category : CATEGORIES[0],
-    trl: isEdit ? String(project.trl) : "1",
-    tags: isEdit ? (project.tags || "IoT, AI, Hardware") : "",
-    studentName: isEdit ? project.student : "",
-    supervisorName: isEdit ? project.supervisor : "",
-    supervisorSpec: isEdit ? (project.supervisorSpec || "") : "",
-    hardware: isEdit ? (project.hardware || "") : "",
-    software: isEdit ? (project.software || "") : "",
-    mlInfo: isEdit ? (project.mlInfo || "") : "",
-    awards: isEdit ? (project.awards || "") : "",
-    demoUrl: isEdit ? (project.demoUrl || "") : "",
-    docLink: isEdit ? (project.docLink || "") : "",
-    prototypeLink: isEdit ? (project.prototypeLink || "") : "",
-    contactEmail: isEdit ? (project.contactEmail || "") : "",
-    contactPhone: isEdit ? (project.contactPhone || "") : "",
-    location: isEdit ? (project.location || "") : "",
-    imageUrl: isEdit ? (project.image || "") : "",
+    title: "",
+    subtitle: "",
+    description: "",
+    category: CATEGORIES[0],
+    tags: [""],
+    studentName: "",
+    teamMembers: [""],
+    supervisorName: "",
+    supervisorSpec: "",
+    hardware: "",
+    software: "",
+    mlInfo: "",
+    awards: "",
+    demoUrl: "",
+    docLink: "",
+    prototypeLink: "",
+    contactEmail: "",
+    contactPhone: "",
+    location: "",
+    imageUrl: "",
   });
 
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [demoFile, setDemoFile] = useState<File | null>(null);
   const [formSuccess, setFormSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const handleSubmit = () => {
+  const handleSubmit = async (publish: boolean) => {
     if (!form.title.trim() || !form.description.trim() || !form.studentName.trim()) return;
-    setFormSuccess(true);
-    setTimeout(() => {
-      onNavigate("kaprodi-projects");
-    }, 2000);
+
+    setSubmitting(true);
+    try {
+      let finalImageUrl = form.imageUrl;
+      if (demoFile) {
+        finalImageUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(demoFile);
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = (error) => reject(error);
+        });
+      }
+
+      const payload = {
+        politeknik_prodi_id: 1, // Hardcoded for demo
+        kategori_id: 1,         // Hardcoded for demo
+        judul: form.title,
+        subtitle: form.subtitle,
+        deskripsi: form.description,
+        kategori: form.category,
+        tags: form.tags,
+        hardware: form.hardware,
+        software: form.software,
+        mlInfo: form.mlInfo,
+        awards: form.awards,
+        teamLeader: form.studentName,
+        teamMembers: form.teamMembers.filter((m: string) => m.trim() !== ""),
+        supervisorName: form.supervisorName,
+        supervisorSpec: form.supervisorSpec,
+        thumbnail_url: finalImageUrl,
+        demo_url: form.demoUrl,
+        dokumentasi_url: form.docLink,
+        repository_url: form.prototypeLink,
+        is_published: publish
+      };
+
+      const endpoint = "http://localhost:8000/api/projects";
+      const method = "POST";
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error("Failed to save project");
+
+      setFormSuccess(true);
+      setTimeout(() => {
+        onNavigate("kaprodi-projects");
+      }, 2000);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputCls = "w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] transition-colors bg-white";
@@ -80,27 +128,12 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
             </button>
             <div>
               <h1 className="text-gray-900 font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "18px" }}>
-                {isEdit ? "Edit Proyek" : "Tambah Proyek Baru"}
+                Tambah Proyek Baru
               </h1>
               <p className="text-gray-400 text-xs">
-                {isEdit ? `Memperbarui: ${project.title}` : "Isi formulir publikasi proyek inovasi mahasiswa"}
+                Isi formulir publikasi proyek inovasi mahasiswa
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onNavigate("kaprodi-projects")}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-            >
-              Batal
-            </button>
-            <button
-              onClick={handleSubmit}
-              disabled={!form.title.trim() || !form.studentName.trim()}
-              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
-            >
-              {isEdit ? "Simpan Perubahan" : "Publikasikan Proyek"}
-            </button>
           </div>
         </header>
 
@@ -112,7 +145,7 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
                 <CheckCircle size={40} className="text-green-500" />
               </div>
               <h2 className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                {isEdit ? "Perubahan Disimpan!" : "Proyek Berhasil Dipublikasikan!"}
+                Proyek Berhasil Dipublikasikan!
               </h2>
               <p className="text-gray-500 text-sm">Mengalihkan ke daftar proyek...</p>
             </div>
@@ -129,6 +162,10 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Judul Proyek <span className="text-red-500">*</span></label>
                     <input value={form.title} onChange={(e) => update("title", e.target.value)} className={inputCls} placeholder="Nama proyek inovasi" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Subtitle</label>
+                    <input value={form.subtitle} onChange={(e) => update("subtitle", e.target.value)} className={inputCls} placeholder="Subtitle pendek proyek (opsional)" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Deskripsi Proyek <span className="text-red-500">*</span></label>
@@ -163,18 +200,42 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
                         )}
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">TRL Saat Ini <span className="text-red-500">*</span></label>
-                      <select value={form.trl} onChange={(e) => update("trl", e.target.value)} className={inputCls}>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                          <option key={n} value={n}>TRL {n} — {TRL_DESCRIPTIONS[n]}</option>
-                        ))}
-                      </select>
-                    </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Tags <span className="text-gray-400 font-normal">(Pisahkan dengan koma)</span></label>
-                    <input value={form.tags} onChange={(e) => update("tags", e.target.value)} className={inputCls} placeholder="Contoh: IoT, Machine Learning, Pertanian" />
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Tags</label>
+                    <div className="space-y-2">
+                      {form.tags.map((tag: string, idx: number) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            value={tag}
+                            onChange={(e) => {
+                              const newTags = [...form.tags];
+                              newTags[idx] = e.target.value;
+                              update("tags", newTags as any);
+                            }}
+                            className={inputCls}
+                            placeholder="Contoh: IoT"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newTags = form.tags.filter((_: string, i: number) => i !== idx);
+                              update("tags", newTags as any);
+                            }}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => update("tags", [...form.tags, ""] as any)}
+                        className="flex items-center gap-1 text-xs text-[#2563EB] hover:underline"
+                      >
+                        <Plus size={14} /> Tambah Tag
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -219,7 +280,43 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Ketua Tim Mahasiswa <span className="text-red-500">*</span></label>
                     <input value={form.studentName} onChange={(e) => update("studentName", e.target.value)} className={inputCls} placeholder="Nama lengkap ketua tim" />
                   </div>
-                  <div>
+                  <div className="col-span-2 mt-2">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Anggota Tim</label>
+                    <div className="space-y-2">
+                      {form.teamMembers.map((member: string, idx: number) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            value={member}
+                            onChange={(e) => {
+                              const newMembers = [...form.teamMembers];
+                              newMembers[idx] = e.target.value;
+                              update("teamMembers", newMembers as any);
+                            }}
+                            className={inputCls}
+                            placeholder="Nama anggota"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newMembers = form.teamMembers.filter((_: string, i: number) => i !== idx);
+                              update("teamMembers", newMembers as any);
+                            }}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => update("teamMembers", [...form.teamMembers, ""] as any)}
+                        className="flex items-center gap-1 text-xs text-[#2563EB] hover:underline mt-1"
+                      >
+                        <Plus size={14} /> Tambah Anggota
+                      </button>
+                    </div>
+                  </div>
+                  <div className="col-span-2 mt-2">
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">Dosen Pembimbing</label>
                     <input value={form.supervisorName} onChange={(e) => update("supervisorName", e.target.value)} className={inputCls} placeholder="Nama Dosen beserta gelar" />
                   </div>
@@ -297,11 +394,18 @@ export function ProjectForm({ onNavigate, project, mode = "create" }: ProjectFor
                     Batal
                   </button>
                   <button
-                    onClick={handleSubmit}
+                    onClick={() => handleSubmit(false)}
+                    disabled={!form.title.trim() || !form.studentName.trim()}
+                    className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    Simpan ke Draft
+                  </button>
+                  <button
+                    onClick={() => handleSubmit(true)}
                     disabled={!form.title.trim() || !form.studentName.trim()}
                     className="px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
                   >
-                    {isEdit ? "Simpan Perubahan" : "Publikasikan Proyek"}
+                    Publikasikan Proyek
                   </button>
                 </div>
               </div>
