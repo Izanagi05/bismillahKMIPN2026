@@ -47,7 +47,8 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
     fetch("http://localhost:8000/api/projects")
       .then(res => res.json())
       .then(data => {
-        const mapped = data.map((d: any) => ({
+        const publishedData = data.filter((d: any) => d.is_published === 1 || d.is_published === true);
+        const mapped = publishedData.map((d: any) => ({
           id: d.project_id || d.id,
           title: d.judul,
           subtitle: d.subtitle || "",
