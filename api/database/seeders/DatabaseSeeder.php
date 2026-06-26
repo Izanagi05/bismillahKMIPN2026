@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             PoliteknikSeeder::class,
             ProdiSeeder::class,
             PoliteknikProdiSeeder::class,
+            KategoriSeeder::class,
+            ProjectSeeder::class,
         ]);
     }
 }

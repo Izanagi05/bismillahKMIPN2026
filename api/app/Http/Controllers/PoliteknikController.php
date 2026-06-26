@@ -4,57 +4,123 @@ namespace App\Http\Controllers;
 
 use App\Models\Politeknik;
 use Illuminate\Http\Request;
+
 class PoliteknikController extends Controller
 {
     public function index()
     {
-        return Politeknik::all();
+        try {
+
+            $data = Politeknik::all();
+
+            return $this->successResponse(
+                $data,
+                'Data politeknik berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+        }
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'logo_url' => 'nullable|string',
-            'website_url' => 'nullable|url'
-        ]);
+        try {
 
-        $data = Politeknik::create($request->all());
+            $validated = $request->validate([
+                'nama' => 'required|string|max:255',
+                'logo_url' => 'nullable|string',
+                'website_url' => 'nullable|url'
+            ]);
 
-        return response()->json([
-            'message' => 'Politeknik created',
-            'data' => $data
-        ]);
+            $data = Politeknik::create($validated);
+
+            return $this->successResponse(
+                $data,
+                'Politeknik berhasil ditambahkan',
+                201
+            );
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+        }
     }
 
     public function show($id)
     {
-        return Politeknik::findOrFail($id);
+        try {
+
+            $data = Politeknik::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Politeknik tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail politeknik berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'logo_url' => 'nullable|string',
-            'website_url' => 'nullable|url'
-        ]);
+        try {
 
-        $data = Politeknik::findOrFail($id);
-        $data->update($request->all());
+            $data = Politeknik::find($id);
 
-        return response()->json([
-            'message' => 'Politeknik updated',
-            'data' => $data
-        ]);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Politeknik tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'nama' => 'required|string|max:255',
+                'logo_url' => 'nullable|string',
+                'website_url' => 'nullable|url'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Politeknik berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+        }
     }
 
     public function destroy($id)
     {
-        Politeknik::destroy($id);
+        try {
 
-        return response()->json([
-            'message' => 'Politeknik deleted'
-        ]);
+            $data = Politeknik::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Politeknik tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Politeknik berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->handleException($e);
+        }
     }
 }

@@ -8,95 +8,118 @@ use Illuminate\Http\Request;
 
 class ProjectEmbeddingController extends Controller
 {
+
     public function index()
     {
-        $data = ProjectEmbedding::orderBy('embedding_id', 'desc')
-            ->get();
+        try {
+            $data = ProjectEmbedding::orderByDesc('embedding_id')
+                ->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data embedding berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data embedding berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectEmbedding::find($id);
+        try {
+            $data = ProjectEmbedding::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Embedding tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Embedding tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail embedding berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_model' => 'required|string|max:100',
-            'embedding' => 'required',
-            'dimensi' => 'required|integer|min:1',
-            'content_hash' => 'required|string|max:255'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_model' => 'required|string|max:100',
+                'embedding' => 'required',
+                'dimensi' => 'required|integer|min:1',
+                'content_hash' => 'required|string|max:255'
+            ]);
 
-        $data = ProjectEmbedding::create($validated);
+            $data = ProjectEmbedding::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Embedding berhasil disimpan',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Embedding berhasil disimpan',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = ProjectEmbedding::find($id);
+        try {
+            $data = ProjectEmbedding::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Embedding tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Embedding tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_model' => 'required|string|max:100',
+                'embedding' => 'required',
+                'dimensi' => 'required|integer|min:1',
+                'content_hash' => 'required|string|max:255'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Embedding berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_model' => 'required|string|max:100',
-            'embedding' => 'required',
-            'dimensi' => 'required|integer|min:1',
-            'content_hash' => 'required|string|max:255'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Embedding berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = ProjectEmbedding::find($id);
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Embedding tidak ditemukan'
-            ], 404);
+        try {
+            $data = ProjectEmbedding::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Embedding tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Embedding berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-        $data->delete();
-        return response()->json([
-            'success' => true,
-            'message' => 'Embedding berhasil dihapus'
-        ]);
     }
 }
+

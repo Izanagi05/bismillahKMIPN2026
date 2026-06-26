@@ -7,96 +7,132 @@ use Illuminate\Http\Request;
 
 class NeedRequestCampusController extends Controller
 {
-    public function index()
+     public function index()
     {
-        $data = NeedRequestCampus::orderByDesc('need_request_campuses_id')
-            ->get();
+        try {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil diambil',
-            'data' => $data
-        ]);
+            $data = NeedRequestCampus::orderByDesc(
+                'need_request_campuses_id'
+            )->get();
+
+            return $this->successResponse(
+                $data,
+                'Data berhasil diambil'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
+        }
     }
 
     public function show($id)
     {
-        $data = NeedRequestCampus::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestCampus::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail data berhasil diambil'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'need_request_id' => 'required|exists:need_requests,need_request_id',
-            'politeknik_id' => 'required|exists:politeknik,politeknik_id',
-            'status' => 'required|string|max:50',
-            'assigned_at' => 'required|date'
-        ]);
+        try {
 
-        $data = NeedRequestCampus::create($validated);
+            $validated = $request->validate([
+                'need_request_id' => 'required|exists:need_requests,need_request_id',
+                'politeknik_id' => 'required|exists:politeknik,politeknik_id',
+                'status' => 'required|string|max:50',
+                'assigned_at' => 'required|date'
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Need request berhasil ditugaskan',
-            'data' => $data
-        ], 201);
+            $data = NeedRequestCampus::create($validated);
+
+            return $this->successResponse(
+                $data,
+                'Need request berhasil ditugaskan',
+                201
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = NeedRequestCampus::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestCampus::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'need_request_id' => 'required|exists:need_requests,need_request_id',
+                'politeknik_id' => 'required|exists:politeknik,politeknik_id',
+                'status' => 'required|string|max:50',
+                'assigned_at' => 'required|date'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Data berhasil diperbarui'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
         }
-
-        $validated = $request->validate([
-            'need_request_id' => 'required|exists:need_requests,need_request_id',
-            'politeknik_id' => 'required|exists:politeknik,politeknik_id',
-            'status' => 'required|string|max:50',
-            'assigned_at' => 'required|date'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = NeedRequestCampus::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestCampus::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Data berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->handleException($e);
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil dihapus'
-        ]);
     }
 }

@@ -8,103 +8,120 @@ use Illuminate\Http\Request;
 
 class ProjectInquiryController extends Controller
 {
-    public function index()
+     public function index()
     {
-        $data = ProjectInquiry::orderBy('inquiry_id', 'desc')
-            ->get();
+        try {
+            $data = ProjectInquiry::orderByDesc('inquiry_id')
+                ->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data inquiry berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data inquiry berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectInquiry::find($id);
+        try {
+            $data = ProjectInquiry::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Inquiry tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Inquiry tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail inquiry berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Detail inquiry',
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_pengirim' => 'required|string|max:255',
-            'email_pengirim' => 'required|email|max:255',
-            'nomor_telepon_pengirim' => 'nullable|string|max:20',
-            'instansi' => 'nullable|string|max:255',
-            'pesan' => 'required|string',
-            'status' => 'required|string|max:50'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_pengirim' => 'required|string|max:255',
+                'email_pengirim' => 'required|email|max:255',
+                'nomor_telepon_pengirim' => 'nullable|string|max:20',
+                'instansi' => 'nullable|string|max:255',
+                'pesan' => 'required|string',
+                'status' => 'required|string|max:50'
+            ]);
 
-        $data = ProjectInquiry::create($validated);
+            $data = ProjectInquiry::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Inquiry berhasil dikirim',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Inquiry berhasil dikirim',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = ProjectInquiry::find($id);
+        try {
+            $data = ProjectInquiry::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Inquiry tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Inquiry tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama_pengirim' => 'required|string|max:255',
+                'email_pengirim' => 'required|email|max:255',
+                'nomor_telepon_pengirim' => 'nullable|string|max:20',
+                'instansi' => 'nullable|string|max:255',
+                'pesan' => 'required|string',
+                'status' => 'required|string|max:50'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Inquiry berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama_pengirim' => 'required|string|max:255',
-            'email_pengirim' => 'required|email|max:255',
-            'nomor_telepon_pengirim' => 'nullable|string|max:20',
-            'instansi' => 'nullable|string|max:255',
-            'pesan' => 'required|string',
-            'status' => 'required|string|max:50'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Inquiry berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = ProjectInquiry::find($id);
+        try {
+            $data = ProjectInquiry::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Inquiry tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Inquiry tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Inquiry berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Inquiry berhasil dihapus'
-        ]);
     }
 }

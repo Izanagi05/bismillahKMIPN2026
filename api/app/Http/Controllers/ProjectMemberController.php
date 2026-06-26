@@ -7,97 +7,113 @@ use Illuminate\Http\Request;
 
 class ProjectMemberController extends Controller
 {
-    public function index()
+     public function index()
     {
-        $data = ProjectMember::orderBy('member_id', 'desc')
-            ->get();
+        try {
+            $data = ProjectMember::orderByDesc('member_id')->get();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data anggota proyek berhasil diambil',
-            'data' => $data
-        ]);
+            return $this->successResponse(
+                $data,
+                'Data anggota proyek berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function show($id)
     {
-        $data = ProjectMember::find($id);
+        try {
+            $data = ProjectMember::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anggota proyek tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Anggota proyek tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail anggota proyek berhasil diambil'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Detail anggota proyek',
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama' => 'required|string|max:255',
-            'peran' => 'required|string|max:100',
-            'tanggung_jawab' => 'required|string|max:255'
-        ]);
+        try {
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama' => 'required|string|max:255',
+                'peran' => 'required|string|max:100',
+                'tanggung_jawab' => 'required|string|max:255'
+            ]);
 
-        $data = ProjectMember::create($validated);
+            $data = ProjectMember::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Anggota proyek berhasil ditambahkan',
-            'data' => $data
-        ], 201);
+            return $this->successResponse(
+                $data,
+                'Anggota proyek berhasil ditambahkan',
+                201
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = ProjectMember::find($id);
+        try {
+            $data = ProjectMember::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anggota proyek tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Anggota proyek tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'project_id' => 'required|exists:projects,project_id',
+                'nama' => 'required|string|max:255',
+                'peran' => 'required|string|max:100',
+                'tanggung_jawab' => 'required|string|max:255'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Anggota proyek berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,project_id',
-            'nama' => 'required|string|max:255',
-            'peran' => 'required|string|max:100',
-            'tanggung_jawab' => 'required|string|max:255'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Anggota proyek berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = ProjectMember::find($id);
+        try {
+            $data = ProjectMember::find($id);
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anggota proyek tidak ditemukan'
-            ], 404);
+            if (!$data) {
+                return $this->errorResponse(
+                    'Anggota proyek tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Anggota proyek berhasil dihapus'
+            );
+        } catch (\Throwable $e) {
+            return $this->exceptionResponse($e);
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Anggota proyek berhasil dihapus'
-        ]);
     }
 }

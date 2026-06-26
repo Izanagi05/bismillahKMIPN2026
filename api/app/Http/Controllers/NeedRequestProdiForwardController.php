@@ -8,98 +8,137 @@ use Illuminate\Http\Request;
 
 class NeedRequestProdiForwardController extends Controller
 {
-    public function index()
+ public function index()
     {
-        $data = NeedRequestProdiForward::orderByDesc('forward_id')
-            ->get();
+        try {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil diambil',
-            'data' => $data
-        ]);
+            $data = NeedRequestProdiForward::orderByDesc(
+                'forward_id'
+            )->get();
+
+            return $this->successResponse(
+                $data,
+                'Data berhasil diambil'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
+        }
     }
 
     public function show($id)
     {
-        $data = NeedRequestProdiForward::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestProdiForward::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            return $this->successResponse(
+                $data,
+                'Detail data berhasil diambil'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'need_request_id' => 'required|exists:need_requests,need_request_id',
-            'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
-            'forwarded_by_user_id' => 'required|exists:users,user_id',
-            'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
-            'forwarded_at' => 'required|date'
-        ]);
+        try {
 
-        $data = NeedRequestProdiForward::create($validated);
+            $validated = $request->validate([
+                'need_request_id' => 'required|exists:need_requests,need_request_id',
+                'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
+                'forwarded_by_user_id' => 'required|exists:users,user_id',
+                'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
+                'forwarded_at' => 'required|date'
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Need request berhasil diteruskan ke program studi',
-            'data' => $data
-        ], 201);
+            $data = NeedRequestProdiForward::create($validated);
+
+            return $this->successResponse(
+                $data,
+                'Need request berhasil diteruskan ke program studi',
+                201
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
+        }
     }
 
     public function update(Request $request, $id)
     {
-        $data = NeedRequestProdiForward::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestProdiForward::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            $validated = $request->validate([
+                'need_request_id' => 'required|exists:need_requests,need_request_id',
+                'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
+                'forwarded_by_user_id' => 'required|exists:users,user_id',
+                'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
+                'forwarded_at' => 'required|date'
+            ]);
+
+            $data->update($validated);
+
+            return $this->successResponse(
+                $data->fresh(),
+                'Data berhasil diperbarui'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
         }
-
-        $validated = $request->validate([
-            'need_request_id' => 'required|exists:need_requests,need_request_id',
-            'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
-            'forwarded_by_user_id' => 'required|exists:users,user_id',
-            'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
-            'forwarded_at' => 'required|date'
-        ]);
-
-        $data->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil diperbarui',
-            'data' => $data->fresh()
-        ]);
     }
 
     public function destroy($id)
     {
-        $data = NeedRequestProdiForward::find($id);
+        try {
 
-        if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data tidak ditemukan'
-            ], 404);
+            $data = NeedRequestProdiForward::find($id);
+
+            if (!$data) {
+                return $this->errorResponse(
+                    'Data tidak ditemukan',
+                    404
+                );
+            }
+
+            $data->delete();
+
+            return $this->successResponse(
+                null,
+                'Data berhasil dihapus'
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->handleException($e);
+
         }
-
-        $data->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data berhasil dihapus'
-        ]);
     }
 }

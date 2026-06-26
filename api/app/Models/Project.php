@@ -24,6 +24,6 @@ class Project extends Model
         'repository_url',
         'jumlah_dilihat',
         'jumlah_bookmark',
-        'is_published',
+        'is_published'
     ];
 }
