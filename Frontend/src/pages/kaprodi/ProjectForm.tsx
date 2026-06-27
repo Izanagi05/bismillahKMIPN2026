@@ -177,17 +177,19 @@ export function ProjectForm({ onNavigate }: ProjectFormProps) {
                           type="button" onClick={() => setCategoryOpen(!categoryOpen)}
                           className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-gray-200 text-sm bg-white hover:bg-gray-50 transition-colors"
                         >
-                          <span className={form.category ? "text-gray-800" : "text-gray-400"}>{form.category || "Pilih kategori"}</span>
+                          <span className={form.kategori_id ? "text-gray-800" : "text-gray-400"}>
+                            {kategoriList.find(k => k.kategori_id === form.kategori_id)?.nama || "Pilih kategori"}
+                          </span>
                           <ChevronDown size={14} className={`text-gray-400 transition-transform ${categoryOpen ? "rotate-180" : ""}`} />
                         </button>
                         {categoryOpen && (
                           <>
                             <div className="fixed inset-0 z-40" onClick={() => setCategoryOpen(false)} />
                             <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-100 rounded-xl shadow-lg py-1.5 z-50 max-h-52 overflow-y-auto">
-                              {CATEGORIES.map((cat) => (
-                                <button key={cat} onClick={() => { update("category", cat); setCategoryOpen(false); }}
-                                  className={`w-full text-left px-3 py-2 text-sm transition-colors ${form.category === cat ? "bg-[#1E3A8A]/10 text-[#1E3A8A] font-semibold" : "text-gray-600 hover:bg-gray-50"}`}
-                                >{cat}</button>
+                              {kategoriList.map((cat) => (
+                                <button key={cat.kategori_id} onClick={() => { update("kategori_id", cat.kategori_id); setCategoryOpen(false); }}
+                                  className={`w-full text-left px-3 py-2 text-sm transition-colors ${form.kategori_id === cat.kategori_id ? "bg-[#1E3A8A]/10 text-[#1E3A8A] font-semibold" : "text-gray-600 hover:bg-gray-50"}`}
+                                >{cat.nama}</button>
                               ))}
                             </div>
                           </>
