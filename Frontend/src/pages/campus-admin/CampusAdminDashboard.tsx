@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   LayoutDashboard, Users, BookOpen, Settings, Bell, Search,
   Building2, GraduationCap, MessageSquare, TrendingUp, Plus,
   Eye, ChevronRight, Clock, CheckCircle, AlertCircle, MoreHorizontal,
-  Filter, ArrowUpRight, Mail, Phone, Globe, LogOut
+  Filter, ArrowUpRight, Mail, Phone, Globe, LogOut, Loader2
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
+import apiClient from "../../services/api/client";
+import { authService } from "../../services/authService";
 
 interface CampusAdminDashboardProps {
   onNavigate: (page: string) => void;
@@ -39,6 +41,16 @@ const TOP_PROJECTS = [
 
 export function CampusAdminDashboard({ onNavigate }: CampusAdminDashboardProps) {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [stats, setStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const user = authService.getCurrentUser();
+
+  useEffect(() => {
+    apiClient.get('/dashboard/campus')
+      .then(data => setStats(data))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="flex h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -75,16 +87,23 @@ export function CampusAdminDashboard({ onNavigate }: CampusAdminDashboardProps) 
               <h1 className="text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "22px", fontWeight: 700 }}>
                 Dashboard Kampus Admin
               </h1>
-              <p className="text-gray-500 text-sm mt-0.5">Politeknik Negeri Bandung • 5 Program Studi Aktif</p>
+              <p className="text-gray-500 text-sm mt-0.5">
+                {user?.nama || 'Admin'} • {user?.politeknik_name || 'Politeknik'} • {stats?.total_prodi || 0} Program Studi Aktif
+              </p>
             </div>
 
             {/* KPIs */}
+            {loading ? (
+              <div className="py-10 flex justify-center text-gray-400">
+                <Loader2 size={24} className="animate-spin" />
+              </div>
+            ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               {[
-                { label: "Total Proyek", value: "145", change: "+12", icon: <BookOpen size={18} />, color: "blue" },
-                { label: "Program Studi", value: "5", change: "+1", icon: <GraduationCap size={18} />, color: "teal" },
-                { label: "Inquiry Masuk", value: "43", change: "+8", icon: <MessageSquare size={18} />, color: "purple" },
-                { label: "Total Views", value: "12.4K", change: "+2.1K", icon: <Eye size={18} />, color: "amber" },
+                { label: "Total Proyek", value: stats?.total_project || 0, icon: <BookOpen size={18} />, color: "blue" },
+                { label: "Program Studi", value: stats?.total_prodi || 0, icon: <GraduationCap size={18} />, color: "teal" },
+                { label: "Inquiry Masuk", value: stats?.recent_inquiries || 0, icon: <MessageSquare size={18} />, color: "purple" },
+                { label: "Total Views", value: stats?.total_views || 0, icon: <Eye size={18} />, color: "amber" },
               ].map((kpi, i) => {
                 const colorMap: Record<string, string> = {
                   blue: "bg-blue-50 text-blue-600",
@@ -96,9 +115,6 @@ export function CampusAdminDashboard({ onNavigate }: CampusAdminDashboardProps) 
                   <div key={i} className="bg-white rounded-2xl border border-gray-100 p-5">
                     <div className="flex items-start justify-between mb-3">
                       <div className={`p-2 rounded-xl ${colorMap[kpi.color]}`}>{kpi.icon}</div>
-                      <div className="flex items-center gap-1 text-xs font-semibold text-green-600">
-                        <ArrowUpRight size={12} /> {kpi.change}
-                      </div>
                     </div>
                     <div className="text-2xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{kpi.value}</div>
                     <div className="text-xs text-gray-500 mt-0.5">{kpi.label}</div>
@@ -106,6 +122,7 @@ export function CampusAdminDashboard({ onNavigate }: CampusAdminDashboardProps) 
                 );
               })}
             </div>
+            )}
 
             <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
               <h3 className="font-semibold text-gray-900 mb-5" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Proyek & Inquiry (6 Bulan)</h3>

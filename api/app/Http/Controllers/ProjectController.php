@@ -11,15 +11,35 @@ use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return Project::with(['members', 'supervisors'])->get();
+        // Public endpoint: return all published projects
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
+            ->where('is_published', true);
+        return $query->get();
+    }
+
+    public function kaprodiIndex(Request $request)
+    {
+        $user = auth('api')->user();
+        if (!$user || $user->role_id != 3) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
+            ->where('politeknik_prodi_id', $user->politeknik_prodi_id);
+            
+        return $query->get();
     }
 
     public function store(Request $request)
     {
+        $user = auth('api')->user();
+        if (!$user || $user->role_id != 3) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         $request->validate([
-            'politeknik_prodi_id' => 'required|integer',
             'kategori_id' => 'required|integer',
             'judul' => 'required|string|max:255',
             'deskripsi' => 'required|string',
@@ -45,7 +65,7 @@ class ProjectController extends Controller
 
             // Create Project
             $project = Project::create([
-                'politeknik_prodi_id' => $request->politeknik_prodi_id,
+                'politeknik_prodi_id' => $user->politeknik_prodi_id,
                 'kategori_id' => $request->kategori_id,
                 'judul' => $request->judul,
                 'slug' => Str::slug($request->judul) . '-' . time(),
@@ -113,13 +133,17 @@ class ProjectController extends Controller
 
     public function show($id)
     {
-        return Project::with(['members', 'supervisors'])->findOrFail($id);
+        return Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])->findOrFail($id);
     }
 
     public function update(Request $request, $id)
     {
+        $user = auth('api')->user();
+        if (!$user || $user->role_id != 3) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         $request->validate([
-            'politeknik_prodi_id' => 'required|integer',
             'kategori_id' => 'required|integer',
             'judul' => 'required|string|max:255',
             'deskripsi' => 'required|string',
@@ -138,6 +162,10 @@ class ProjectController extends Controller
 
             $data = Project::findOrFail($id);
             
+            if ($data->politeknik_prodi_id != $user->politeknik_prodi_id) {
+                return response()->json(['message' => 'Forbidden'], 403);
+            }
+            
             $tagsString = null;
             if ($request->has('tags') && is_array($request->tags)) {
                 $tagsString = implode(',', array_filter($request->tags));
@@ -146,7 +174,6 @@ class ProjectController extends Controller
             }
 
             $data->update([
-                'politeknik_prodi_id' => $request->politeknik_prodi_id,
                 'kategori_id' => $request->kategori_id,
                 'judul' => $request->judul,
                 'subtitle' => $request->subtitle,
@@ -216,8 +243,18 @@ class ProjectController extends Controller
 
     public function destroy($id)
     {
+        $user = auth('api')->user();
+        if (!$user || $user->role_id != 3) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         try {
             DB::beginTransaction();
+
+            $project = Project::findOrFail($id);
+            if ($project->politeknik_prodi_id != $user->politeknik_prodi_id) {
+                return response()->json(['message' => 'Forbidden'], 403);
+            }
 
             ProjectMember::where('project_id', $id)->delete();
             ProjectSupervisor::where('project_id', $id)->delete();

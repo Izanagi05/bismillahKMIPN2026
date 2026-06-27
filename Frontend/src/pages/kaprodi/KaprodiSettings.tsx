@@ -2,16 +2,20 @@ import { useState } from "react";
 import { User, Mail, GraduationCap, Phone, Key, Shield, CheckCircle, Save } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 
+import { authService } from "../../services/authService";
+
 interface KaprodiSettingsProps {
   onNavigate: (page: string, data?: any) => void;
 }
 
 export function KaprodiSettings({ onNavigate }: KaprodiSettingsProps) {
+  const user = authService.getCurrentUser();
+
   const [form, setForm] = useState({
-    name: "Dr. Hendra Wijaya",
-    email: "hendra.w@polban.ac.id",
-    program: "Teknik Elektronika",
-    phone: "+62 811-222-3333",
+    name: user?.nama || "Dr. Hendra Wijaya",
+    email: user?.email || "hendra.w@polban.ac.id",
+    program: user?.prodi_name || "Teknik Elektronika",
+    phone: user?.no_telp || "+62 811-222-3333",
     employeeId: "197804252005011003",
     currentPassword: "",
     newPassword: "",
@@ -60,7 +64,7 @@ export function KaprodiSettings({ onNavigate }: KaprodiSettingsProps) {
         </header>
 
         {/* Body */}
-        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto p-6" data-lenis-prevent="true">
+        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto p-6">
           <div className="max-w-3xl mx-auto space-y-6">
 
             {formSuccess && (

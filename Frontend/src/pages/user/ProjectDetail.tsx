@@ -5,18 +5,12 @@ import {
   CheckCircle, ChevronRight, Play, Download, Globe,
   Award, Users, Clock, Sparkles, Phone, Mail, MapPin
 } from "lucide-react";
+import apiClient from "../../services/api/client";
 
 interface ProjectDetailProps {
   onNavigate: (page: string, data?: any) => void;
   project?: any;
 }
-
-
-const RELATED_PROJECTS = [
-  { id: 7, title: "PineaPeel Pro", category: "Manufaktur", campus: "Polniktek Lampung", trl: 6, image: "https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=200&h=130&fit=crop" },
-  { id: 8, title: "FloodSense EWS", category: "Lingkungan", campus: "Politeknik Negeri Jakarta", trl: 5, image: "https://images.unsplash.com/photo-1547683905-f686c993aae5?w=200&h=130&fit=crop" },
-  { id: 11, title: "EduTrack LMS Vokasi", category: "EdTech", campus: "Politeknik Harapan Bersama", trl: 7, image: "https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=200&h=130&fit=crop" },
-];
 
 export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
   const [activeTab, setActiveTab] = useState("overview");
@@ -27,6 +21,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [p, setP] = useState<any>(project);
   const [loading, setLoading] = useState(!project);
+  const [relatedProjects, setRelatedProjects] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchProject = async () => {
@@ -37,21 +32,17 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
 
       try {
         setLoading(true);
-        const res = await fetch(`http://localhost:8000/api/projects/${id}`);
-        const result = await res.json();
-
-        // Handle Laravel findOrFail directly returns the object
-        const data = result.data || result;
+        const data: any = await apiClient.get(`/projects/${id}`);
 
         setP({
           id: data.project_id || data.id,
           title: data.judul,
           desc: data.deskripsi_detail,
-          category: data.kategori?.nama || "Kategori Inovasi", // fallback
-          campus: data.politeknik_prodi?.politeknik?.nama || "Politeknik", // fallback
-          prodi: data.politeknik_prodi?.prodi?.nama || "Program Studi", // fallback
+          category: data.kategori?.nama || "Kategori Inovasi",
+          campus: data.politeknik_prodi?.politeknik?.nama || "Politeknik",
+          prodi: data.politeknik_prodi?.prodi?.nama || "Program Studi",
           subtitle: data.subtitle || "",
-          tags: data.tags ? data.tags.split(',') : [],
+          tags: data.tags ? (typeof data.tags === 'string' ? data.tags.split(',') : data.tags) : [],
           image: data.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=500&fit=crop",
           demo_url: data.demo_url,
           dokumentasi_url: data.dokumentasi_url,
@@ -65,6 +56,22 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
           members: data.members || [],
           supervisors: data.supervisors || []
         });
+
+        if (data.kategori_id) {
+           const allProjectsRes: any = await apiClient.get('/projects');
+           const related = allProjectsRes
+             .filter((proj: any) => proj.kategori_id === data.kategori_id && (proj.project_id !== id && proj.id !== id))
+             .slice(0, 3)
+             .map((proj: any) => ({
+                id: proj.project_id || proj.id,
+                title: proj.judul,
+                category: proj.kategori?.nama || "Umum",
+                campus: proj.politeknik_prodi?.politeknik?.nama || "Politeknik",
+                image: proj.thumbnail_url || "https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=200&h=130&fit=crop"
+             }));
+           setRelatedProjects(related);
+        }
+
       } catch (err) {
         console.error(err);
       } finally {
@@ -90,34 +97,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
         status: "New"
       };
 
-      const res = await fetch("http://localhost:8000/api/project-inquiries/create", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        if (res.status === 422) {
-          // Laravel validation errors format mapping
-          const newErrors: Record<string, string> = {};
-          if (data.errors) {
-            if (data.errors.nama_pengirim) newErrors.name = data.errors.nama_pengirim[0];
-            if (data.errors.email_pengirim) newErrors.email = data.errors.email_pengirim[0];
-            if (data.errors.nomor_telepon_pengirim) newErrors.phone = data.errors.nomor_telepon_pengirim[0];
-            if (data.errors.instansi) newErrors.org = data.errors.instansi[0];
-            if (data.errors.pesan) newErrors.message = data.errors.pesan[0];
-          }
-          setErrors(newErrors);
-          return;
-        }
-        throw new Error(data.message || "Terjadi kesalahan pada server");
-      }
-
+      await apiClient.post("/project-inquiries/create", payload);
       setSubmitted(true);
       setTimeout(() => {
         setShowContactModal(false);
@@ -126,7 +106,20 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
       }, 2500);
 
     } catch (error: any) {
-      alert("Error: " + error.message);
+      if (error.response?.status === 422) {
+          const newErrors: Record<string, string> = {};
+          const errData = error.response.data.errors;
+          if (errData) {
+            if (errData.nama_pengirim) newErrors.name = errData.nama_pengirim[0];
+            if (errData.email_pengirim) newErrors.email = errData.email_pengirim[0];
+            if (errData.nomor_telepon_pengirim) newErrors.phone = errData.nomor_telepon_pengirim[0];
+            if (errData.instansi) newErrors.org = errData.instansi[0];
+            if (errData.pesan) newErrors.message = errData.pesan[0];
+          }
+          setErrors(newErrors);
+      } else {
+        alert("Terjadi kesalahan pada server");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +146,6 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
 
   return (
     <div className="min-h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
-      {/* Hero */}
       <div className="bg-gradient-to-br from-[#1E3A8A] to-[#1e40af] pt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <button
@@ -191,10 +183,6 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                   <GraduationCap size={16} className="text-[#14B8A6]" />
                   {p.prodi}
                 </div>
-                {/* <div className="flex items-center gap-2 text-blue-200 text-sm">
-                  <Star size={16} className="fill-amber-400 text-amber-400" />
-                  {p.rating} Rating
-                </div> */}
                 <div className="flex items-center gap-2 text-blue-200 text-sm">
                   <Eye size={16} />
                   {p.views?.toLocaleString()} Views
@@ -202,7 +190,6 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               </div>
             </div>
 
-            {/* Hero Image */}
             <div className="rounded-2xl border border-white/20 overflow-hidden shadow-2xl h-64 lg:h-auto relative group">
               <img src={p.image} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
             </div>
@@ -238,7 +225,6 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               </div>
             )}
 
-            {/* Tabs */}
             <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-6">
               {tabs.map((tab) => (
                 <button
@@ -254,105 +240,34 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               ))}
             </div>
 
-            {/* Tab Content */}
             {activeTab === "overview" && (
               <div className="bg-white rounded-2xl border border-gray-100 p-6">
                 <h3 className="font-semibold text-gray-900 mb-4" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Deskripsi Proyek</h3>
                 <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                  {p.desc} Proyek ini dikembangkan selama 2 semester dengan pendekatan design thinking dan metodologi agile.
-                  Sistem telah diuji coba di 3 tambak udang di Jawa Barat dengan hasil yang signifikan dalam peningkatan
-                  produktivitas dan pengurangan kematian ikan sebesar 40%.
+                  {p.desc}
                 </p>
-
-                <h4 className="font-semibold text-gray-900 mb-3 text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Fitur Utama</h4>
-                <div className="grid sm:grid-cols-2 gap-3 mb-6">
-                  {[
-                    "Monitoring pH, DO, suhu real-time",
-                    "Prediksi kondisi air 24 jam ke depan",
-                    "Notifikasi otomatis via WhatsApp",
-                    "Dashboard mobile & web responsif",
-                    "Integrasi dengan pompa aerasi otomatis",
-                    "Laporan historis dan analitik",
-                  ].map((f, i) => (
-                    <div key={i} className="flex items-start gap-2">
-                      <CheckCircle size={16} className="text-[#14B8A6] shrink-0 mt-0.5" />
-                      <span className="text-sm text-gray-600">{f}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <h4 className="font-semibold text-gray-900 mb-3 text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Manfaat & Dampak</h4>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { value: "40%", label: "Pengurangan Kematian Ikan" },
-                    { value: "3x", label: "Efisiensi Monitoring" },
-                    { value: "25%", label: "Peningkatan Produktivitas" },
-                  ].map((m, i) => (
-                    <div key={i} className="text-center p-4 rounded-xl bg-blue-50 border border-blue-100">
-                      <div className="text-2xl font-black text-[#1E3A8A]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{m.value}</div>
-                      <div className="text-xs text-gray-500 mt-1">{m.label}</div>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
 
             {activeTab === "technical" && (
               <div className="bg-white rounded-2xl border border-gray-100 p-6">
                 <h3 className="font-semibold text-gray-900 mb-4" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Spesifikasi Teknis</h3>
-
                 <div className="space-y-4">
-                  {[
-                    { cat: "Hardware", items: ["ESP32 Microcontroller", "Atlas Scientific pH Sensor", "DO Sensor (ProSolo)", "DS18B20 Temperature", "LoRa E22-900T30D"] },
-                    { cat: "Software & Platform", items: ["React Native (Mobile App)", "Node.js + Express (API)", "InfluxDB (Time Series)", "TensorFlow Lite (Edge AI)", "AWS IoT Core"] },
-                    { cat: "Machine Learning", items: ["LSTM untuk prediksi time-series", "Akurasi prediksi pH: 96.3%", "Dataset: 8 bulan, 500K data points", "Framework: TensorFlow 2.x", "Model size: 2.4 MB (compressed)"] },
-                  ].map((group) => (
-                    <div key={group.cat}>
-                      <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{group.cat}</div>
-                      <div className="flex flex-wrap gap-2">
-                        {group.items.map((item) => (
-                          <span key={item} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-sm border border-gray-200">
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-6 p-4 rounded-xl bg-amber-50 border border-amber-100">
-                  <div className="flex items-start gap-2">
-                    <Award size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-sm font-semibold text-amber-800">Penghargaan</div>
-                      <div className="text-xs text-amber-600 mt-0.5">Juara 1 Kompetisi Inovasi Teknologi Pertanian Nasional 2024 – Kementan RI</div>
-                    </div>
+                  <div>
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Hardware</div>
+                    <p className="text-sm text-gray-600">{p.hardware || "Tidak ada data"}</p>
                   </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">
-                    <Download size={14} />
-                    Unduh Dokumentasi
-                  </button>
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">
-                    <Play size={14} />
-                    Tonton Demo Video
-                  </button>
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">
-                    <Globe size={14} />
-                    Buka Prototype
-                  </button>
+                  <div>
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Software</div>
+                    <p className="text-sm text-gray-600">{p.software || "Tidak ada data"}</p>
+                  </div>
                 </div>
               </div>
             )}
 
-
-
             {activeTab === "team" && (
               <div className="bg-white rounded-2xl border border-gray-100 p-6">
                 <h3 className="font-semibold text-gray-900 mb-5" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Tim Pengembang</h3>
-
                 <div className="space-y-4">
                   {(p.members || []).map((member: any) => (
                     <div key={member.member_id || member.nama} className="flex items-center gap-4 p-4 rounded-xl bg-gray-50">
@@ -469,7 +384,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
               <h4 className="font-semibold text-gray-900 mb-4" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Proyek Terkait</h4>
               <div className="space-y-3">
-                {RELATED_PROJECTS.map((rp) => (
+                {relatedProjects.map((rp) => (
                   <div
                     key={rp.id}
                     onClick={() => onNavigate("project-detail", rp)}
@@ -479,14 +394,12 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-gray-800 group-hover:text-[#2563EB] transition-colors truncate">{rp.title}</div>
                       <div className="text-xs text-gray-400 mt-0.5">{rp.campus}</div>
-                      <div className="flex items-center gap-1 mt-1">
-                        {[...Array(9)].map((_, j) => (
-                          <div key={j} className={`h-1 w-1 rounded-full ${j < rp.trl ? "bg-[#14B8A6]" : "bg-gray-200"}`} />
-                        ))}
-                      </div>
                     </div>
                   </div>
                 ))}
+                {relatedProjects.length === 0 && (
+                  <div className="text-xs text-gray-400">Tidak ada proyek terkait.</div>
+                )}
               </div>
             </div>
           </div>

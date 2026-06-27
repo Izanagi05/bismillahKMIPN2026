@@ -12,4 +12,14 @@ class PoliteknikProdi extends Model
     protected $primaryKey = 'politeknik_prodi_id';
 
     protected $fillable = ['politeknik_id', 'prodi_id'];
+
+    public function politeknik()
+    {
+        return $this->belongsTo(Politeknik::class, 'politeknik_id', 'politeknik_id');
+    }
+
+    public function prodi()
+    {
+        return $this->belongsTo(Prodi::class, 'prodi_id', 'prodi_id');
+    }
 }

@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import Lenis from "lenis";
+import { authService } from "./services/authService";
+import { getRolePage } from "./types/user";
 import { Navbar } from "./components/layout/Navbar";
 import { Login } from "./pages/auth/Login";
 import { LandingPage } from "./pages/user/LandingPage";
@@ -9,16 +11,20 @@ import { About } from "./pages/user/About";
 import { VokaAI } from "./pages/user/VokaAI";
 import { SuperadminDashboard } from "./pages/superadmin/SuperadminDashboard";
 import { PolytechnicManagement } from "./pages/superadmin/PolytechnicManagement";
-import { PolytechnicForm } from "./pages/superadmin/PolytechnicForm";
-import { CampusAdminManagement } from "./pages/superadmin/CampusAdminManagement";
-import { CampusAdminForm } from "./pages/superadmin/CampusAdminForm";
-import { AICMSCopilot } from "./pages/superadmin/AICMSCopilot";
 import { CategoryManagement } from "./pages/superadmin/CategoryManagement";
-import { CategoryForm } from "./pages/superadmin/CategoryForm";
+import { CategoryCreate } from "./pages/superadmin/CategoryCreate";
+import { CategoryEdit } from "./pages/superadmin/CategoryEdit";
+import { PolytechnicCreate } from "./pages/superadmin/PolytechnicCreate";
+import { PolytechnicEdit } from "./pages/superadmin/PolytechnicEdit";
+import { CampusAdminManagement } from "./pages/superadmin/CampusAdminManagement";
+import { CampusAdminCreate } from "./pages/superadmin/CampusAdminCreate";
+import { CampusAdminEdit } from "./pages/superadmin/CampusAdminEdit";
+import { AICMSCopilot } from "./pages/superadmin/AICMSCopilot";
 import { AIManagement } from "./pages/superadmin/AIManagement";
 import { CampusAdminDashboard } from "./pages/campus-admin/CampusAdminDashboard";
 import { KaprodiManagement } from "./pages/campus-admin/KaprodiManagement";
-import { KaprodiForm } from "./pages/campus-admin/KaprodiForm";
+import { KaprodiCreate } from "./pages/campus-admin/KaprodiCreate";
+import { KaprodiEdit } from "./pages/campus-admin/KaprodiEdit";
 import { AIInbox } from "./pages/campus-admin/AIInbox";
 import { CampusAdminSettings } from "./pages/campus-admin/CampusAdminSettings";
 import { KaprodiDashboard } from "./pages/kaprodi/KaprodiDashboard";
@@ -37,16 +43,20 @@ type Page =
   | "login"
   | "superadmin"
   | "superadmin-polytechnic"
-  | "superadmin-polytechnic-form"
+  | "superadmin-polytechnic-create"
+  | "superadmin-polytechnic-edit"
   | "superadmin-campus-admin"
-  | "superadmin-campus-admin-form"
+  | "superadmin-campus-admin-create"
+  | "superadmin-campus-admin-edit"
   | "superadmin-ai-cms"
   | "superadmin-categories"
-  | "superadmin-category-form"
+  | "superadmin-category-create"
+  | "superadmin-category-edit"
   | "superadmin-ai-management"
   | "campus-admin"
   | "campus-admin-kaprodi"
-  | "campus-admin-kaprodi-form"
+  | "campus-admin-kaprodi-create"
+  | "campus-admin-kaprodi-edit"
   | "campus-admin-ai"
   | "campus-admin-settings"
   | "kaprodi"
@@ -57,26 +67,26 @@ type Page =
   | "kaprodi-settings";
 
 const DASHBOARD_PAGES: Page[] = [
-  "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-form",
-  "superadmin-campus-admin", "superadmin-campus-admin-form", "superadmin-ai-cms",
-  "superadmin-categories", "superadmin-category-form", "superadmin-ai-management",
-  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai", "campus-admin-settings",
+  "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-create", "superadmin-polytechnic-edit",
+  "superadmin-campus-admin", "superadmin-campus-admin-create", "superadmin-campus-admin-edit", "superadmin-ai-cms",
+  "superadmin-categories", "superadmin-category-create", "superadmin-category-edit", "superadmin-ai-management",
+  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-create", "campus-admin-kaprodi-edit", "campus-admin-ai", "campus-admin-settings",
   "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-project-edit", "kaprodi-interest", "kaprodi-settings",
 ];
 
 const ALL_PAGES = [
   "explore", "project-detail", "about", "login",
-  "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-form",
-  "superadmin-campus-admin", "superadmin-campus-admin-form", "superadmin-ai-cms",
-  "superadmin-categories", "superadmin-category-form", "superadmin-ai-management",
-  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-form", "campus-admin-ai", "campus-admin-settings",
+  "superadmin", "superadmin-polytechnic", "superadmin-polytechnic-create", "superadmin-polytechnic-edit",
+  "superadmin-campus-admin", "superadmin-campus-admin-create", "superadmin-campus-admin-edit", "superadmin-ai-cms",
+  "superadmin-categories", "superadmin-category-create", "superadmin-category-edit", "superadmin-ai-management",
+  "campus-admin", "campus-admin-kaprodi", "campus-admin-kaprodi-create", "campus-admin-kaprodi-edit", "campus-admin-ai", "campus-admin-settings",
   "kaprodi", "kaprodi-projects", "kaprodi-project-form", "kaprodi-project-edit", "kaprodi-interest", "kaprodi-settings",
 ];
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>("landing");
   const [pageData, setPageData] = useState<any>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => authService.isAuthenticated());
   const [exploreQuery, setExploreQuery] = useState("");
   const [exploreCategory, setExploreCategory] = useState("");
   const [isDark, setIsDark] = useState(() => {
@@ -234,40 +244,40 @@ export default function App() {
         <PolytechnicManagement onNavigate={navigate} />
       )}
 
-      {currentPage === "superadmin-polytechnic-form" && (
-        <PolytechnicForm
-          onNavigate={navigate}
-          mode={pageData?.mode || "create"}
-          poly={pageData?.poly}
-        />
+      {currentPage === "superadmin-polytechnic-create" && (
+        <PolytechnicCreate onNavigate={navigate} />
+      )}
+
+      {currentPage === "superadmin-polytechnic-edit" && (
+        <PolytechnicEdit onNavigate={navigate} poly={pageData?.poly} />
       )}
 
       {currentPage === "superadmin-campus-admin" && (
         <CampusAdminManagement onNavigate={navigate} />
       )}
 
-      {currentPage === "superadmin-campus-admin-form" && (
-        <CampusAdminForm
-          onNavigate={navigate}
-          mode={pageData?.mode || "create"}
-          admin={pageData?.admin}
-        />
+      {currentPage === "superadmin-campus-admin-create" && (
+        <CampusAdminCreate onNavigate={navigate} />
       )}
 
-      {currentPage === "superadmin-ai-cms" && (
-        <AICMSCopilot onNavigate={navigate} />
+      {currentPage === "superadmin-campus-admin-edit" && (
+        <CampusAdminEdit onNavigate={navigate} admin={pageData?.admin} />
       )}
 
       {currentPage === "superadmin-categories" && (
         <CategoryManagement onNavigate={navigate} />
       )}
 
-      {currentPage === "superadmin-category-form" && (
-        <CategoryForm
-          onNavigate={navigate}
-          mode={pageData?.mode || "create"}
-          category={pageData?.category}
-        />
+      {currentPage === "superadmin-category-create" && (
+        <CategoryCreate onNavigate={navigate} />
+      )}
+
+      {currentPage === "superadmin-category-edit" && (
+        <CategoryEdit onNavigate={navigate} category={pageData?.category} />
+      )}
+
+      {currentPage === "superadmin-ai-cms" && (
+        <AICMSCopilot onNavigate={navigate} />
       )}
 
       {currentPage === "superadmin-ai-management" && (
@@ -283,10 +293,13 @@ export default function App() {
         <KaprodiManagement onNavigate={navigate} />
       )}
 
-      {currentPage === "campus-admin-kaprodi-form" && (
-        <KaprodiForm
+      {currentPage === "campus-admin-kaprodi-create" && (
+        <KaprodiCreate onNavigate={navigate} />
+      )}
+
+      {currentPage === "campus-admin-kaprodi-edit" && (
+        <KaprodiEdit
           onNavigate={navigate}
-          mode={pageData?.mode || "create"}
           kaprodi={pageData?.kaprodi}
         />
       )}

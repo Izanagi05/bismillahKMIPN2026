@@ -19,11 +19,13 @@ class DatabaseSeeder extends Seeder
         //     'email' => 'test@example.com',
         // ]);
         $this->call([
+            RoleSeeder::class,
             PoliteknikSeeder::class,
             ProdiSeeder::class,
             PoliteknikProdiSeeder::class,
             KategoriSeeder::class,
             ProjectSeeder::class,
+            UserSeeder::class,
         ]);
     }
 }

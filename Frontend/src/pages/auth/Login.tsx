@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Mail, Key, ArrowRight, ShieldCheck, Building2, GraduationCap, Eye, EyeOff } from "lucide-react";
+import { authService } from "../../services/authService";
+import { getRolePage } from "../../types/user";
 
 interface LoginProps {
   onNavigate: (page: string) => void;
@@ -21,7 +23,7 @@ export function Login({ onNavigate, onLoginSuccess }: LoginProps) {
     setError("");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       setError("Email dan Password wajib diisi");
@@ -29,22 +31,16 @@ export function Login({ onNavigate, onLoginSuccess }: LoginProps) {
     }
 
     setLoading(true);
-    // Simulate API delay
-    setTimeout(() => {
+    setError("");
+    try {
+      const { user } = await authService.login(email, password);
+      onLoginSuccess();
+      onNavigate(getRolePage(user.role_name));
+    } catch (err: any) {
+      setError(err.message || "Login gagal. Periksa email dan password.");
+    } finally {
       setLoading(false);
-      if (email.includes("superadmin")) {
-        onLoginSuccess();
-        onNavigate("superadmin");
-      } else if (email.includes("admin")) {
-        onLoginSuccess();
-        onNavigate("campus-admin");
-      } else if (email.includes("kaprodi")) {
-        onLoginSuccess();
-        onNavigate("kaprodi");
-      } else {
-        setError("Kredensial tidak valid. Gunakan email demo.");
-      }
-    }, 1200);
+    }
   };
 
   return (

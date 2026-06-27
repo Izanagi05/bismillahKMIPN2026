@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft, CheckCircle, ChevronDown, Upload, Plus, X } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
+import { kategoriService } from "../../services/kategoriService";
+import { authService } from "../../services/authService";
+import apiClient from "../../services/api/client";
 
 interface ProjectFormProps {
   onNavigate: (page: string, data?: any) => void;
@@ -8,22 +11,17 @@ interface ProjectFormProps {
   mode?: "create" | "edit";
 }
 
-const CATEGORIES = ["AgriTech", "Energi Terbarukan", "Smart City", "Kesehatan", "Teknologi Bisnis"];
 
-const TRL_DESCRIPTIONS: Record<number, string> = {
-  1: "Prinsip dasar teknologi telah diamati", 2: "Formulasi konsep teknologi",
-  3: "Bukti konsep analitis telah terbukti", 4: "Komponen divalidasi di laboratorium",
-  5: "Komponen divalidasi di lingkungan relevan", 6: "Demo sistem di lingkungan relevan",
-  7: "Demo prototipe di lingkungan operasional", 8: "Sistem lengkap dan terverifikasi",
-  9: "Sistem teruji sukses secara operasional",
-};
 
 export function ProjectForm({ onNavigate }: ProjectFormProps) {
+  const [kategoriList, setKategoriList] = useState<any[]>([]);
+  const currentUser = authService.getCurrentUser();
+
   const [form, setForm] = useState({
     title: "",
     subtitle: "",
     description: "",
-    category: CATEGORIES[0],
+    kategori_id: 0,
     tags: [""],
     studentName: "",
     teamMembers: [""],
@@ -36,24 +34,30 @@ export function ProjectForm({ onNavigate }: ProjectFormProps) {
     demoUrl: "",
     docLink: "",
     prototypeLink: "",
-    contactEmail: "",
-    contactPhone: "",
-    location: "",
     imageUrl: "",
   });
+
+  useEffect(() => {
+    kategoriService.getAll().then(data => {
+      setKategoriList(data);
+      if (data.length > 0) setForm(f => ({ ...f, kategori_id: data[0].kategori_id }));
+    });
+  }, []);
 
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [demoFile, setDemoFile] = useState<File | null>(null);
   const [formSuccess, setFormSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
-  const update = (key: keyof typeof form, value: string) =>
+  const update = (key: keyof typeof form, value: string | number) =>
     setForm((f) => ({ ...f, [key]: value }));
 
   const handleSubmit = async (publish: boolean) => {
     if (!form.title.trim() || !form.description.trim() || !form.studentName.trim()) return;
 
     setSubmitting(true);
+    setFormError("");
     try {
       let finalImageUrl = form.imageUrl;
       if (demoFile) {
@@ -66,45 +70,35 @@ export function ProjectForm({ onNavigate }: ProjectFormProps) {
       }
 
       const payload = {
-        politeknik_prodi_id: 1, // Hardcoded for demo
-        kategori_id: 1,         // Hardcoded for demo
+        politeknik_prodi_id: currentUser?.politeknik_prodi_id ?? 1,
+        kategori_id: form.kategori_id || 1,
         judul: form.title,
         subtitle: form.subtitle,
         deskripsi: form.description,
-        kategori: form.category,
-        tags: form.tags,
-        hardware: form.hardware,
-        software: form.software,
-        mlInfo: form.mlInfo,
+        tags: form.tags.filter(t => t.trim()).join(','),
+        hardware_spec: form.hardware,
+        software_spec: form.software,
+        ml_spec: form.mlInfo,
         awards: form.awards,
         teamLeader: form.studentName,
         teamMembers: form.teamMembers.filter((m: string) => m.trim() !== ""),
         supervisorName: form.supervisorName,
         supervisorSpec: form.supervisorSpec,
-        thumbnail_url: finalImageUrl,
-        demo_url: form.demoUrl,
-        dokumentasi_url: form.docLink,
-        repository_url: form.prototypeLink,
+        thumbnail_url: finalImageUrl || null,
+        demo_url: form.demoUrl || null,
+        dokumentasi_url: form.docLink || null,
+        repository_url: form.prototypeLink || null,
         is_published: publish
       };
 
-      const endpoint = "http://localhost:8000/api/projects";
-      const method = "POST";
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) throw new Error("Failed to save project");
+      await apiClient.post('/projects', payload);
 
       setFormSuccess(true);
       setTimeout(() => {
         onNavigate("kaprodi-projects");
       }, 2000);
     } catch (err: any) {
-      alert(err.message);
+      setFormError(err.message || "Gagal menyimpan proyek.");
     } finally {
       setSubmitting(false);
     }

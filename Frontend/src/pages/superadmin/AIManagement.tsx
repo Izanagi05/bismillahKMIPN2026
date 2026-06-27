@@ -54,7 +54,7 @@ export function AIManagement({ onNavigate }: AIManagementProps) {
         </header>
 
         {/* Body */}
-        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto" data-lenis-prevent="true p-6">
+        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto p-6">
           <div className="max-w-4xl mx-auto space-y-6">
 
             {formSuccess && (

@@ -43,4 +43,14 @@ class Project extends Model
     {
         return $this->hasMany(ProjectSupervisor::class, 'project_id', 'project_id');
     }
+
+    public function kategori()
+    {
+        return $this->belongsTo(Kategori::class, 'kategori_id', 'kategori_id');
+    }
+
+    public function politeknikProdi()
+    {
+        return $this->belongsTo(PoliteknikProdi::class, 'politeknik_prodi_id', 'politeknik_prodi_id');
+    }
 }

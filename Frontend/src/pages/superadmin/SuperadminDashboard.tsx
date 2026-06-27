@@ -1,50 +1,46 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BookOpen, Building2, MessageSquare, Award, Bell, Search,
-  Globe, Download, ArrowUpRight, ArrowDownRight, Clock, AlertCircle, FileText, CheckCircle, MoreHorizontal
+  Globe, Download, ArrowUpRight, ArrowDownRight, Clock, AlertCircle, FileText, CheckCircle, MoreHorizontal, Loader2
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { SuperadminSidebar } from "../../components/layout/SuperadminSidebar";
+import apiClient from "../../services/api/client";
 
 interface SuperadminDashboardProps {
   onNavigate: (page: string) => void;
 }
 
-const VISIT_DATA = [
-  { day: "Sen", visits: 1240, innovations: 45 },
-  { day: "Sel", visits: 1890, innovations: 62 },
-  { day: "Rab", visits: 1560, innovations: 51 },
-  { day: "Kam", visits: 2340, innovations: 78 },
-  { day: "Jum", visits: 2890, innovations: 94 },
-  { day: "Sab", visits: 1680, innovations: 55 },
-  { day: "Min", visits: 1230, innovations: 38 },
-];
 
-const CATEGORY_DATA = [
-  { name: "Teknologi & IT", value: 312, color: "#2563EB" },
-  { name: "AgriTech", value: 187, color: "#14B8A6" },
-  { name: "Manufaktur", value: 234, color: "#F59E0B" },
-  { name: "Kesehatan", value: 145, color: "#EF4444" },
-  { name: "Lainnya", value: 475, color: "#8B5CF6" },
-];
-
-const RECENT_ACTIVITIES = [
-  { type: "new_project", text: "Proyek baru ditambahkan: PineaPeel Pro v2.1", time: "5 menit lalu", icon: <BookOpen size={14} />, color: "text-blue-600 bg-blue-50" },
-  { type: "inquiry", text: "Inquiry kolaborasi baru dari PT. Agro Nusantara", time: "23 menit lalu", icon: <MessageSquare size={14} />, color: "text-teal-600 bg-teal-50" },
-  { type: "campus", text: "Politeknik Negeri Kupang bergabung sebagai anggota baru", time: "1 jam lalu", icon: <Building2 size={14} />, color: "text-purple-600 bg-purple-50" },
-  { type: "alert", text: "Konten menunggu moderasi: 12 proyek baru", time: "2 jam lalu", icon: <AlertCircle size={14} />, color: "text-amber-600 bg-amber-50" },
-  { type: "news", text: "Artikel berhasil dipublikasikan: 'Top 10 Inovasi...'", time: "3 jam lalu", icon: <FileText size={14} />, color: "text-green-600 bg-green-50" },
-];
-
-const PENDING_PROJECTS = [
-  { title: "BatikScan Heritage", campus: "Polseni Yogyakarta", prodi: "Desain Produk", submitted: "2024-01-15", status: "pending" },
-  { title: "FloodSense EWS", campus: "Politeknik Negeri Jakarta", prodi: "Teknik Sipil", submitted: "2024-01-14", status: "pending" },
-  { title: "CompostBot Auto", campus: "Polinema", prodi: "Mekatronika", submitted: "2024-01-14", status: "review" },
-  { title: "MedBot Assistant", campus: "Poltekkes Jakarta", prodi: "Keperawatan", submitted: "2024-01-13", status: "pending" },
-];
 
 export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
   const [sidebarCollapsed] = useState(false);
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiClient.get('/dashboard/superadmin')
+      .then((res: any) => setData(res))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-gray-50">
+        <SuperadminSidebar activePage="superadmin" onNavigate={onNavigate} sidebarCollapsed={sidebarCollapsed} />
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 size={32} className="animate-spin text-[#1E3A8A]" />
+        </div>
+      </div>
+    );
+  }
+
+  const kpi = data?.kpi || { politeknik_aktif: 0, program_studi: 0, total_inovasi: 0, kunjungan: 0 };
+  const visitData = data?.visitData || [];
+  const categoryData = data?.categoryData || [];
+  const pendingProjects = data?.pendingProjects || [];
+  const recentActivities = data?.recentActivities || [];
 
   return (
     <div className="flex h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -93,14 +89,13 @@ export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
               </button>
             </div>
 
-            {/* National KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               {[
-                { label: "Politeknik Aktif", value: "142", change: "+8", up: true, icon: <Building2 size={20} />, color: "teal" },
-                { label: "Program Studi", value: "1,248", change: "+32", up: true, icon: <Award size={20} />, color: "amber" },
-                { label: "Proyek Terpublikasi", value: "3,847", change: "+124", up: true, icon: <BookOpen size={20} />, color: "blue" },
-                { label: "Inquiry Publik", value: "284", change: "+43", up: true, icon: <MessageSquare size={20} />, color: "purple" },
-              ].map((kpi, i) => {
+                { label: "Politeknik Aktif", value: kpi.politeknik_aktif, change: "+8", up: true, icon: <Building2 size={20} />, color: "teal" },
+                { label: "Program Studi", value: kpi.program_studi, change: "+32", up: true, icon: <Award size={20} />, color: "amber" },
+                { label: "Total Inovasi", value: kpi.total_inovasi, change: "+156", up: true, icon: <BookOpen size={20} />, color: "blue" },
+                { label: "Kunjungan Platform", value: kpi.kunjungan.toLocaleString(), change: "+24%", up: true, icon: <Globe size={20} />, color: "purple" },
+              ].map((k, i) => {
                 const colors: Record<string, string> = {
                   blue: "bg-blue-50 text-blue-600",
                   teal: "bg-teal-50 text-teal-600",
@@ -110,21 +105,20 @@ export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
                 return (
                   <div key={i} className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-md transition-shadow">
                     <div className="flex items-start justify-between mb-4">
-                      <div className={`p-2.5 rounded-xl ${colors[kpi.color]}`}>{kpi.icon}</div>
-                      <div className={`flex items-center gap-1 text-xs font-semibold ${kpi.up ? "text-green-600" : "text-red-500"}`}>
-                        {kpi.up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                        {kpi.change}
+                      <div className={`p-2.5 rounded-xl ${colors[k.color]}`}>{k.icon}</div>
+                      <div className={`flex items-center gap-1 text-xs font-semibold ${k.up ? "text-green-600" : "text-red-500"}`}>
+                        {k.up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                        {k.change}
                       </div>
                     </div>
-                    <div className="text-2xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{kpi.value}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{kpi.label}</div>
+                    <div className="text-2xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{k.value}</div>
+                    <div className="text-xs text-gray-500 mt-0.5">{k.label}</div>
                   </div>
                 );
               })}
             </div>
 
             <div className="grid lg:grid-cols-3 gap-6 mb-6">
-              {/* Traffic Chart */}
               <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-5">
                 <div className="flex items-center justify-between mb-5">
                   <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Traffic Pengunjung Nasional (7 Hari)</h3>
@@ -137,7 +131,7 @@ export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
                   </div>
                 </div>
                 <ResponsiveContainer width="100%" height={200}>
-                  <AreaChart data={VISIT_DATA}>
+                  <AreaChart data={visitData}>
                     <defs>
                       <linearGradient id="visitGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#2563EB" stopOpacity={0.15} />
@@ -153,21 +147,28 @@ export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
                 </ResponsiveContainer>
               </div>
 
-              {/* Category Pie */}
               <div className="bg-white rounded-2xl border border-gray-100 p-5">
                 <h3 className="font-semibold text-gray-900 mb-5" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Distribusi Proyek</h3>
                 <ResponsiveContainer width="100%" height={150}>
                   <PieChart>
-                    <Pie data={CATEGORY_DATA} cx="50%" cy="50%" innerRadius={45} outerRadius={70} dataKey="value">
-                      {CATEGORY_DATA.map((entry, i) => (
-                        <Cell key={i} fill={entry.color} />
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={2}
+                      dataKey="value"
+                    >
+                      {categoryData.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ borderRadius: "12px", fontSize: "11px" }} />
+                    <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="space-y-2 mt-3">
-                  {CATEGORY_DATA.map((cat) => (
+                <div className="grid grid-cols-2 gap-3 mt-4">
+                  {categoryData.map((cat: any) => (
                     <div key={cat.name} className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <div className="w-2.5 h-2.5 rounded-full" style={{ background: cat.color }} />
@@ -181,35 +182,35 @@ export function SuperadminDashboard({ onNavigate }: SuperadminDashboardProps) {
             </div>
 
             <div className="grid lg:grid-cols-2 gap-6">
-              {/* Recent Activity */}
               <div className="bg-white rounded-2xl border border-gray-100 p-5">
-                <h3 className="font-semibold text-gray-900 mb-4" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Aktivitas Nasional Terbaru</h3>
-                <div className="space-y-3">
-                  {RECENT_ACTIVITIES.map((act, i) => (
-                    <div key={i} className="flex gap-3 items-start">
-                      <div className={`p-1.5 rounded-lg ${act.color} shrink-0`}>{act.icon}</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs text-gray-700 leading-relaxed">{act.text}</div>
-                        <div className="text-[10px] text-gray-400 mt-0.5 flex items-center gap-1">
-                          <Clock size={10} />
-                          {act.time}
-                        </div>
+                <div className="flex items-center justify-between mb-5">
+                  <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Aktivitas Terbaru</h3>
+                  <button className="text-xs text-[#2563EB] hover:underline">Lihat Semua</button>
+                </div>
+                <div className="space-y-4">
+                  {recentActivities.map((act: any, i: number) => (
+                    <div key={i} className="flex gap-3">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${act.color}`}>
+                        <BookOpen size={14} />
+                      </div>
+                      <div>
+                        <div className="text-sm text-gray-800">{act.text}</div>
+                        <div className="text-xs text-gray-400 mt-0.5">{act.time}</div>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Pending Moderation */}
               <div className="bg-white rounded-2xl border border-gray-100 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Moderasi Proyek Masuk</h3>
                   <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-xs font-semibold">
-                    {PENDING_PROJECTS.filter((p) => p.status === "pending").length} pending
+                    {pendingProjects.filter((p: any) => p.status === "pending").length} pending
                   </span>
                 </div>
-                <div className="space-y-2">
-                  {PENDING_PROJECTS.map((proj, i) => (
+                <div className="space-y-3">
+                  {pendingProjects.map((proj: any, i: number) => (
                     <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
                       <div className={`w-2 h-2 rounded-full shrink-0 ${proj.status === "pending" ? "bg-amber-400" : "bg-blue-400"}`} />
                       <div className="flex-1 min-w-0">

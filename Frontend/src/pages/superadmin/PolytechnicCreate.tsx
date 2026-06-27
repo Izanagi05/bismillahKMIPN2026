@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, CheckCircle, Building2, MapPin, Globe, Mail, Phone } from "lucide-react";
+import { ArrowLeft, CheckCircle, Building2, MapPin, Globe, Mail, Phone, Loader2 } from "lucide-react";
 import { SuperadminSidebar } from "../../components/layout/SuperadminSidebar";
+import { politeknikService } from "../../services/politeknikService";
 
-interface PolytechnicFormProps {
+interface PolytechnicCreateProps {
   onNavigate: (page: string, data?: any) => void;
-  poly?: any;
-  mode?: "create" | "edit";
 }
 
 const PROVINCES = [
@@ -16,33 +15,53 @@ const PROVINCES = [
   "Papua", "Papua Barat", "Maluku",
 ];
 
-export function PolytechnicForm({ onNavigate, poly, mode = "create" }: PolytechnicFormProps) {
-  const isEdit = mode === "edit" && poly;
-
+export function PolytechnicCreate({ onNavigate }: PolytechnicCreateProps) {
   const [form, setForm] = useState({
-    name: isEdit ? poly.name : "",
-    code: isEdit ? poly.code : "",
-    region: isEdit ? poly.region : "",
-    address: isEdit ? (poly.address || "") : "",
-    website: isEdit ? (poly.website || "") : "",
-    contactEmail: isEdit ? (poly.admin !== "-" ? poly.admin : "") : "",
-    contactPhone: isEdit ? (poly.contactPhone || "") : "",
-    accreditation: isEdit ? (poly.accreditation || "B") : "B",
-    status: isEdit ? poly.status : "active",
-    notes: isEdit ? (poly.notes || "") : "",
+    name: "",
+    code: "",
+    region: "", 
+    address: "",
+    website: "",
+    contactEmail: "",
+    contactPhone: "",
+    accreditation: "B",
+    status: "active",
+    notes: "",
   });
 
   const [formSuccess, setFormSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.name.trim() || !form.code.trim() || !form.region.trim()) return;
-    setFormSuccess(true);
-    setTimeout(() => {
-      onNavigate("superadmin-polytechnic");
-    }, 2000);
+    setSubmitting(true);
+    setFormError("");
+    try {
+      const payload = {
+        nama: form.name,
+        singkatan: form.code,
+        akreditasi: form.accreditation,
+        website_url: form.website,
+        email: form.contactEmail,
+        nomor_telepon: form.contactPhone,
+        status_kemitraan: form.status === "active"
+      };
+
+      await politeknikService.create(payload);
+
+      setFormSuccess(true);
+      setTimeout(() => {
+        onNavigate("superadmin-polytechnic");
+      }, 1500);
+    } catch (err: any) {
+      setFormError(err.message || "Gagal menyimpan politeknik.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputCls = "w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] transition-colors bg-white";
@@ -63,10 +82,10 @@ export function PolytechnicForm({ onNavigate, poly, mode = "create" }: Polytechn
             </button>
             <div>
               <h1 className="text-gray-900 font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "18px" }}>
-                {isEdit ? "Edit Data Politeknik" : "Tambah Politeknik Baru"}
+                Tambah Politeknik Baru
               </h1>
               <p className="text-gray-400 text-xs">
-                {isEdit ? `Memperbarui: ${poly.name}` : "Daftarkan institusi politeknik baru ke master data nasional"}
+                Daftarkan institusi politeknik baru ke master data nasional
               </p>
             </div>
           </div>
@@ -74,10 +93,11 @@ export function PolytechnicForm({ onNavigate, poly, mode = "create" }: Polytechn
             <button onClick={() => onNavigate("superadmin-polytechnic")} className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">Batal</button>
             <button
               onClick={handleSubmit}
-              disabled={!form.name.trim() || !form.code.trim() || !form.region.trim()}
-              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
+              disabled={!form.name.trim() || !form.code.trim() || !form.region.trim() || submitting}
+              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
             >
-              {isEdit ? "Simpan Perubahan" : "Daftarkan Politeknik"}
+              {submitting && <Loader2 size={16} className="animate-spin" />}
+              Daftarkan Politeknik
             </button>
           </div>
         </header>
@@ -90,12 +110,17 @@ export function PolytechnicForm({ onNavigate, poly, mode = "create" }: Polytechn
                 <CheckCircle size={40} className="text-green-500" />
               </div>
               <h2 className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                {isEdit ? "Data Politeknik Diperbarui!" : "Politeknik Berhasil Didaftarkan!"}
+                Politeknik Berhasil Didaftarkan!
               </h2>
               <p className="text-gray-500 text-sm">Mengalihkan ke daftar politeknik...</p>
             </div>
           ) : (
             <div className="max-w-2xl mx-auto space-y-5">
+              {formError && (
+                <div className="p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 text-sm">
+                  {formError}
+                </div>
+              )}
 
               {/* Identitas */}
               <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
@@ -210,10 +235,11 @@ export function PolytechnicForm({ onNavigate, poly, mode = "create" }: Polytechn
                   <button onClick={() => onNavigate("superadmin-polytechnic")} className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">Batal</button>
                   <button
                     onClick={handleSubmit}
-                    disabled={!form.name.trim() || !form.code.trim() || !form.region.trim()}
-                    className="px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
+                    disabled={!form.name.trim() || !form.code.trim() || !form.region.trim() || submitting}
+                    className="px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
                   >
-                    {isEdit ? "Simpan Perubahan" : "Daftarkan Politeknik"}
+                    {submitting && <Loader2 size={16} className="animate-spin" />}
+                    Daftarkan Politeknik
                   </button>
                 </div>
               </div>

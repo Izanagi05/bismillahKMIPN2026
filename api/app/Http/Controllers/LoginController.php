@@ -41,24 +41,26 @@ class LoginController extends Controller
             }
 
             $user = Auth::user();
+            $user->load(['role', 'politeknik', 'politeknikProdi.prodi']);
 
-            User::where('user_id', $user->user_id)
-                ->update([
-                    'is_active' => true
-                ]);
+            User::where('id', $user->id)
+                ->update(['is_active' => true]);
 
             $data = [
                 'token' => $token,
-                'user' => [
-                    'user_id' => $user->user_id,
-                    'role_id' => $user->role_id,
-                    'politeknik_id' => $user->politeknik_id,
+                'user'  => [
+                    'user_id'             => $user->id,
+                    'role_id'             => $user->role_id,
+                    'role_name'           => str_replace(' ', '-', strtolower($user->role->nama ?? '')),
+                    'politeknik_id'       => $user->politeknik_id,
                     'politeknik_prodi_id' => $user->politeknik_prodi_id,
-                    'nama' => $user->nama,
-                    'email' => $user->email,
-                    'nomor_telepon' => $user->nomor_telepon,
-                    'foto_profil_url' => $user->foto_profil_url,
-                    'is_active' => true
+                    'politeknik_name'     => $user->politeknik->nama ?? '',
+                    'prodi_name'          => $user->politeknikProdi->prodi->nama ?? '',
+                    'nama'                => $user->nama,
+                    'email'               => $user->email,
+                    'no_telp'             => $user->no_telp,
+                    'foto_profil'         => $user->foto_profil,
+                    'is_active'           => true,
                 ]
             ];
 

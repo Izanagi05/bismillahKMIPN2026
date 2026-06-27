@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\CampusDashboardController;
+use App\Http\Controllers\SuperadminDashboardController;
+use App\Http\Controllers\SuperadminCampusAdminController;
+use App\Http\Controllers\KaprodiController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\LoginController;
 use App\Http\Controllers\NeedRequestCampusController;
 use App\Http\Controllers\NeedRequestController;
 use App\Http\Controllers\NeedRequestProdiForwardController;
@@ -30,8 +36,36 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+// Auth
+Route::post('/login', [LoginController::class, 'login']);
+Route::post('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('auth:api')->group(function () {
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+    
+    // Dashboards
+    Route::get('/dashboard/campus', [CampusDashboardController::class, 'index']);
+    Route::get('/dashboard/superadmin', [SuperadminDashboardController::class, 'index']);
+    
+    // Campus Admin Kaprodi
+    Route::get('/campus/kaprodi', [KaprodiController::class, 'index']);
+    Route::post('/campus/kaprodi', [KaprodiController::class, 'store']);
+    Route::put('/campus/kaprodi/{id}', [KaprodiController::class, 'update']);
+    Route::delete('/campus/kaprodi/{id}', [KaprodiController::class, 'destroy']);
+    
+    // Superadmin Campus Admin
+    Route::get('/superadmin/campus-admin', [SuperadminCampusAdminController::class, 'index']);
+    Route::post('/superadmin/campus-admin', [SuperadminCampusAdminController::class, 'store']);
+    Route::put('/superadmin/campus-admin/{id}', [SuperadminCampusAdminController::class, 'update']);
+    Route::delete('/superadmin/campus-admin/{id}', [SuperadminCampusAdminController::class, 'destroy']);
+
+    // Projects
+    Route::get('/kaprodi/projects', [ProjectController::class, 'kaprodiIndex']);
+    Route::post('/projects', [ProjectController::class, 'store']);
+    Route::put('/projects/{id}', [ProjectController::class, 'update']);
+    Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
 });
 
 Route::get('/politeknik', [PoliteknikController::class, 'index']);
@@ -55,11 +89,15 @@ Route::put('/politeknik-prodi/{id}', [PoliteknikProdiController::class, 'update'
 Route::delete('/politeknik-prodi/{id}', [PoliteknikProdiController::class, 'destroy']);
 
 
+// Kategori
+Route::get('/kategori', [KategoriController::class, 'index']);
+Route::post('/kategori', [KategoriController::class, 'store']);
+Route::get('/kategori/{id}', [KategoriController::class, 'show']);
+Route::put('/kategori/{id}', [KategoriController::class, 'update']);
+Route::delete('/kategori/{id}', [KategoriController::class, 'destroy']);
+
 Route::get('/projects', [ProjectController::class, 'index']);
-Route::post('/projects', [ProjectController::class, 'store']);
 Route::get('/projects/{id}', [ProjectController::class, 'show']);
-Route::put('/projects/{id}', [ProjectController::class, 'update']);
-Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
 
 
 

@@ -24,9 +24,9 @@ class User extends Authenticatable implements JWTSubject
         'politeknik_prodi_id',
         'nama',
         'email',
-        'nomor_telepon',
+        'no_telp',
         'password',
-        'foto_profil_url',
+        'foto_profil',
         'is_active',
     ];
 
@@ -62,5 +62,20 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    public function role()
+    {
+        return $this->belongsTo(Role::class, 'role_id', 'role_id');
+    }
+
+    public function politeknik()
+    {
+        return $this->belongsTo(Politeknik::class, 'politeknik_id', 'politeknik_id');
+    }
+
+    public function politeknikProdi()
+    {
+        return $this->belongsTo(PoliteknikProdi::class, 'politeknik_prodi_id', 'politeknik_prodi_id');
     }
 }

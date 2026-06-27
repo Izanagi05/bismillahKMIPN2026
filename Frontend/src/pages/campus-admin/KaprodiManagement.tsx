@@ -1,29 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Building2, Users, Plus, Search, Edit2, Trash2, Mail, Phone,
-  GraduationCap, Shield
+  GraduationCap, Shield, Loader2
 } from "lucide-react";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
+import apiClient from "../../services/api/client";
 
 interface KaprodiManagementProps {
   onNavigate: (page: string, data?: any) => void;
 }
 
-const KAPRODI_LIST = [
-  { id: 1, name: "Dr. Hendra Wijaya", program: "Teknik Elektronika", email: "hendra.w@polban.ac.id", phone: "+62 811-222-3333", status: "active" },
-  { id: 2, name: "Ir. Sari Dewi, M.T.", program: "Teknik Informatika", email: "sari.d@polban.ac.id", phone: "+62 812-333-4444", status: "active" },
-  { id: 3, name: "Prof. Bambang S.", program: "Teknik Mesin", email: "bambang.s@polban.ac.id", phone: "+62 813-444-5555", status: "active" },
-  { id: 4, name: "Dr. Maria Santi", program: "Akuntansi", email: "maria.s@polban.ac.id", phone: "+62 814-555-6666", status: "inactive" },
-  { id: 5, name: "Ir. Ahmad Fauzi", program: "Teknik Sipil", email: "ahmad.f@polban.ac.id", phone: "+62 815-666-7777", status: "active" },
-];
-
 export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
-  const [kaprodiList] = useState(KAPRODI_LIST);
+  const [kaprodiList, setKaprodiList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
+  useEffect(() => {
+    apiClient.get('/campus/kaprodi')
+      .then(data => setKaprodiList(data))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
   const filteredList = kaprodiList.filter(k =>
-    k.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    k.program.toLowerCase().includes(searchQuery.toLowerCase())
+    k.nama?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    k.email?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -42,7 +43,7 @@ export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
             <p className="text-gray-400 text-xs mt-0.5">Kelola akun Kepala Program Studi di kampus Anda</p>
           </div>
           <button
-            onClick={() => onNavigate("campus-admin-kaprodi-form", { mode: "create" })}
+            onClick={() => onNavigate("campus-admin-kaprodi-create")}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-medium hover:bg-[#1a3278] transition-colors shadow-sm"
           >
             <Plus size={16} />
@@ -72,45 +73,61 @@ export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-gray-100 bg-gray-50/50">
-                      <th className="text-left py-3.5 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Nama & Kontak</th>
-                      <th className="text-left py-3.5 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Program Studi</th>
-                      <th className="text-left py-3.5 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="text-right py-3.5 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Aksi</th>
+                    <tr className="bg-gray-50/50 border-b border-gray-100">
+                      <th className="text-left py-4 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Nama & Prodi</th>
+                      <th className="text-left py-4 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Kontak</th>
+                      <th className="text-left py-4 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status Akun</th>
+                      <th className="text-right py-4 px-5 text-xs font-semibold text-gray-500 uppercase tracking-wider">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {filteredList.map((kaprodi) => (
-                      <tr key={kaprodi.id} className="hover:bg-blue-50/30 transition-colors">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={4} className="py-12 text-center text-gray-400">
+                          <Loader2 size={24} className="animate-spin mx-auto mb-2" />
+                          Memuat data...
+                        </td>
+                      </tr>
+                    ) : filteredList.map((kaprodi) => (
+                      <tr key={kaprodi.id} className="hover:bg-blue-50/30 transition-colors group">
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-                              {kaprodi.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                            <div className="w-10 h-10 rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A] flex items-center justify-center font-bold text-sm shrink-0">
+                              <Users size={18} />
                             </div>
                             <div>
-                              <div className="text-sm font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{kaprodi.name}</div>
-                              <div className="flex items-center gap-3 mt-1 text-[11px] text-gray-500">
-                                <span className="flex items-center gap-1"><Mail size={10} /> {kaprodi.email}</span>
-                                <span className="flex items-center gap-1"><Phone size={10} /> {kaprodi.phone}</span>
+                              <div className="text-sm font-bold text-gray-900 group-hover:text-[#1E3A8A] transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                                {kaprodi.nama}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <GraduationCap size={12} className="text-gray-400" />
+                                <span className="text-[11px] text-gray-500 font-medium">{kaprodi.politeknik_prodi?.prodi?.nama || `ID Prodi: ${kaprodi.politeknik_prodi_id || '-'}`}</span>
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="py-4 px-5">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-100 text-sm text-gray-700 font-medium">
-                            <GraduationCap size={14} className="text-gray-400" /> {kaprodi.program}
+                          <div className="flex flex-col gap-1.5">
+                            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                              <Mail size={12} className="text-gray-400" />
+                              {kaprodi.email}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                              <Phone size={12} className="text-gray-400" />
+                              {kaprodi.no_telp || '-'}
+                            </div>
                           </div>
                         </td>
                         <td className="py-4 px-5">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${kaprodi.status === 'active' ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
-                            <Shield size={10} /> {kaprodi.status === 'active' ? 'Aktif' : 'Nonaktif'}
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${kaprodi.is_active ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
+                            <Shield size={10} /> {kaprodi.is_active ? 'Aktif' : 'Nonaktif'}
                           </span>
                         </td>
                         <td className="py-4 px-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
-                              onClick={() => onNavigate("campus-admin-kaprodi-form", { mode: "edit", kaprodi })}
-                              className="p-2 rounded-xl text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                              onClick={() => onNavigate("campus-admin-kaprodi-edit", { kaprodi })}
+                              className="p-2 rounded-xl text-gray-400 hover:text-[#1E3A8A] hover:bg-blue-50 transition-colors"
                             >
                               <Edit2 size={16} />
                             </button>
@@ -124,7 +141,7 @@ export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
                   </tbody>
                 </table>
               </div>
-              {filteredList.length === 0 && (
+              {!loading && filteredList.length === 0 && (
                 <div className="py-12 text-center">
                   <Users size={32} className="mx-auto text-gray-200 mb-3" />
                   <p className="text-gray-400 text-sm">Tidak ada Kaprodi ditemukan.</p>

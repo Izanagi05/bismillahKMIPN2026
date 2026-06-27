@@ -1,4 +1,6 @@
-import { LayoutDashboard, BookOpen, MessageSquare, GraduationCap, Globe, Settings } from "lucide-react";
+import { useState, useEffect } from "react";
+import { LayoutDashboard, BookOpen, MessageSquare, LogOut, Settings, Building2 } from "lucide-react";
+import { authService } from "../../services/authService";
 
 interface KaprodiSidebarProps {
   activePage: "kaprodi" | "kaprodi-projects" | "kaprodi-interest" | string;
@@ -14,18 +16,38 @@ export function KaprodiSidebar({ activePage, onNavigate, badgeCount = 0 }: Kapro
     { id: "kaprodi-settings", icon: <Settings size={18} />, label: "Pengaturan Profil" },
   ];
 
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const authUser = localStorage.getItem('auth_user');
+    if (authUser) {
+      try {
+        setUser(JSON.parse(authUser));
+      } catch (e) {
+        console.error("Gagal parse auth_user", e);
+      }
+    }
+  }, []);
+
+  const getInitials = (name: string) => {
+    if (!name) return "KP";
+    return name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+  };
+
   return (
     <aside className="w-60 bg-white border-r border-gray-100 flex flex-col shrink-0">
       <div className="p-4 border-b border-gray-100">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#14B8A6] to-[#0d9488] flex items-center justify-center text-white font-bold text-sm">
-            HW
+            {getInitials(user?.nama)}
           </div>
-          <div>
-            <div className="text-gray-900 text-sm font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-              Prof. Dr. Hendra W.
+          <div className="flex-1 min-w-0">
+            <div className="text-gray-900 text-sm font-bold truncate max-w-[140px]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} title={user?.nama || "Kaprodi"}>
+              {user?.nama || "Kaprodi"}
             </div>
-            <div className="text-gray-400 text-[10px]">Kaprodi Teknik Elektronika</div>
+            <div className="text-gray-400 text-[10px] truncate max-w-[140px]" title={`${user?.prodi_name || "Program Studi"} • ${user?.politeknik_name || "Politeknik"}`}>
+              {user?.prodi_name || "Program Studi"} • {user?.politeknik_name || "Politeknik"}
+            </div>
           </div>
         </div>
       </div>
@@ -54,11 +76,14 @@ export function KaprodiSidebar({ activePage, onNavigate, badgeCount = 0 }: Kapro
 
       <div className="p-3 border-t border-gray-100">
         <button
-          onClick={() => onNavigate("landing")}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-all"
+          onClick={async () => {
+            await authService.logout();
+            onNavigate("login");
+          }}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-500 hover:bg-red-50 transition-all"
         >
-          <Globe size={18} />
-          Lihat Publik
+          <LogOut size={18} />
+          Logout
         </button>
       </div>
     </aside>

@@ -1,4 +1,6 @@
-import { LayoutDashboard, Users, BookOpen, Building2, Settings, FileText, BarChart2, Globe, Sparkles, Tag, Bot } from "lucide-react";
+import { useState, useEffect } from "react";
+import { LayoutDashboard, Users, BookOpen, Building2, Settings, FileText, BarChart2, LogOut, Sparkles, Tag, Bot } from "lucide-react";
+import { authService } from "../../services/authService";
 
 interface SuperadminSidebarProps {
   activePage: "superadmin" | "superadmin-polytechnic" | "superadmin-campus-admin" | "superadmin-ai-cms" | "superadmin-categories" | string;
@@ -15,6 +17,24 @@ export function SuperadminSidebar({ activePage, onNavigate, sidebarCollapsed = f
     { id: "superadmin-ai-cms", icon: <Sparkles size={18} />, label: "AI CMS Copilot" },
     { id: "superadmin-ai-management", icon: <Bot size={18} />, label: "Manajemen AI" },
   ];
+
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const authUser = localStorage.getItem('auth_user');
+    if (authUser) {
+      try {
+        setUser(JSON.parse(authUser));
+      } catch (e) {
+        console.error("Gagal parse auth_user", e);
+      }
+    }
+  }, []);
+
+  const getInitials = (name: string) => {
+    if (!name) return "SA";
+    return name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase();
+  };
 
   return (
     <aside className={`${sidebarCollapsed ? "w-16" : "w-60"} bg-white border-r border-gray-100 flex flex-col transition-all duration-300 shrink-0`}>
@@ -57,20 +77,25 @@ export function SuperadminSidebar({ activePage, onNavigate, sidebarCollapsed = f
       {/* Footer Profile */}
       <div className="p-3 border-t border-gray-100">
         <button
-          onClick={() => onNavigate("landing")}
-          title={sidebarCollapsed ? "Lihat Publik" : undefined}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-all group mb-2"
+          onClick={async () => {
+            await authService.logout();
+            onNavigate("login");
+          }}
+          title={sidebarCollapsed ? "Logout" : undefined}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-500 hover:bg-red-50 transition-all group mb-2"
         >
-          <Globe size={18} className="transition-colors" />
-          {!sidebarCollapsed && <span>Lihat Publik</span>}
+          <LogOut size={18} className="transition-colors" />
+          {!sidebarCollapsed && <span>Logout</span>}
         </button>
 
-        <div className={`flex items-center gap-3 px-3 py-2.5 mt-1 ${sidebarCollapsed ? 'justify-center px-0' : ''}`}>
-          <div className="w-8 h-8 rounded-full bg-[#1E3A8A] flex items-center justify-center text-white text-xs font-semibold shrink-0">SA</div>
+        <div className="flex items-center gap-3 px-3 py-2.5 mt-1">
+          <div className="w-8 h-8 rounded-full bg-[#1E3A8A] flex items-center justify-center text-white text-xs font-semibold shrink-0">
+            {getInitials(user?.nama)}
+          </div>
           {!sidebarCollapsed && (
             <div className="flex-1 min-w-0">
-              <div className="text-gray-800 text-xs font-medium truncate">System Admin</div>
-              <div className="text-gray-400 text-[10px]">admin@innoforge.id</div>
+              <div className="text-gray-800 text-xs font-medium truncate" title={user?.nama || "Pusat Kemendikbud"}>{user?.nama || "Pusat Kemendikbud"}</div>
+              <div className="text-gray-400 text-[10px] truncate" title={user?.email || "superadmin@kemdikbud.go.id"}>{user?.email || "superadmin@kemdikbud.go.id"}</div>
             </div>
           )}
         </div>

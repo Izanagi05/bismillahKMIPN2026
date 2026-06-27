@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Tag, Search, Plus, Edit2, Trash2, Hash, FolderOpen,
-  CheckCircle, LayoutGrid
+  CheckCircle, LayoutGrid, Loader2
 } from "lucide-react";
 import { SuperadminSidebar } from "../../components/layout/SuperadminSidebar";
+import { kategoriService } from "../../services/kategoriService";
 
 interface CategoryManagementProps {
   onNavigate: (page: string, data?: any) => void;
@@ -24,27 +25,38 @@ export const INITIAL_CATEGORIES = [
 
 export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
   const [sidebarCollapsed] = useState(false);
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
 
+  useEffect(() => {
+    kategoriService.getAll()
+      .then(data => setCategories(data))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
   const filteredData = categories.filter(c => {
     const matchSearch =
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchStatus = filterStatus === "all" || c.status === filterStatus;
-    return matchSearch && matchStatus;
+      c.nama?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.deskripsi?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchSearch;
   });
 
-  const activeCount = categories.filter(c => c.status === "active").length;
-  const totalProjects = categories.reduce((sum, c) => sum + c.projectCount, 0);
-
-  const handleDelete = (id: number) => {
-    setCategories(prev => prev.filter(c => c.id !== id));
-    setDeleteConfirm(null);
+  const handleDelete = async (id: number) => {
+    try {
+      await kategoriService.delete(id);
+      setCategories(prev => prev.filter(c => c.kategori_id !== id));
+      setDeleteConfirm(null);
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
+
+  const activeCount = categories.length; // Assuming all are active for now
+  const totalProjects = categories.reduce((sum, cat) => sum + (cat.projectCount || 0), 0);
 
   return (
     <div className="flex h-screen bg-gray-50" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -60,7 +72,7 @@ export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
             <p className="text-gray-400 text-xs mt-0.5">Kelola kategori proyek yang digunakan di seluruh platform</p>
           </div>
           <button
-            onClick={() => onNavigate("superadmin-category-form", { mode: "create" })}
+            onClick={() => onNavigate("superadmin-category-create")}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-medium hover:bg-[#1a3278] shadow-sm transition-colors"
           >
             <Plus size={16} />
@@ -69,7 +81,7 @@ export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
         </header>
 
         {/* Body */}
-        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto" data-lenis-prevent="true p-6">
+        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto p-6">
           <div className="max-w-6xl mx-auto">
 
             {/* Stats */}
@@ -124,6 +136,12 @@ export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
                 </span>
               </div>
               <div className="overflow-x-auto">
+                {loading ? (
+                  <div className="py-14 flex items-center justify-center gap-3 text-gray-400">
+                    <Loader2 size={20} className="animate-spin" />
+                    <span className="text-sm">Memuat data...</span>
+                  </div>
+                ) : (
                 <table className="w-full">
                   <thead>
                     <tr className="bg-gray-50/50 border-b border-gray-100">
@@ -137,25 +155,25 @@ export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {filteredData.map((cat) => (
-                      <tr key={cat.id} className="hover:bg-blue-50/30 transition-colors group">
+                      <tr key={cat.kategori_id} className="hover:bg-blue-50/30 transition-colors group">
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A] flex items-center justify-center shrink-0">
                               <Tag size={16} />
                             </div>
                             <div className="font-semibold text-sm text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                              {cat.name}
+                              {cat.nama}
                             </div>
                           </div>
                         </td>
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-1.5 text-xs text-gray-500 font-mono bg-gray-50 px-2 py-1 rounded-lg w-fit">
                             <Hash size={11} className="text-gray-400" />
-                            {cat.slug}
+                            ID-{cat.kategori_id}
                           </div>
                         </td>
                         <td className="py-4 px-5">
-                          <p className="text-xs text-gray-500 max-w-xs truncate">{cat.description}</p>
+                          <p className="text-xs text-gray-500 max-w-xs truncate">{cat.deskripsi || '-'}</p>
                         </td>
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-700">
@@ -164,33 +182,40 @@ export function CategoryManagement({ onNavigate }: CategoryManagementProps) {
                           </div>
                         </td>
                         <td className="py-4 px-5">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${cat.status === 'active' ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-50 text-green-600 border border-green-100">
                             <CheckCircle size={10} />
-                            {cat.status === 'active' ? 'Aktif' : 'Nonaktif'}
+                            Aktif
                           </span>
                         </td>
                         <td className="py-4 px-5 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              onClick={() => onNavigate("superadmin-category-form", { mode: "edit", category: cat })}
+                              onClick={() => onNavigate("superadmin-category-edit", { category: cat })}
                               className="p-2 rounded-xl text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                               title="Edit"
                             >
                               <Edit2 size={15} />
                             </button>
-                            <button
-                              onClick={() => setDeleteConfirm(cat.id)}
-                              className="p-2 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                              title="Hapus"
-                            >
-                              <Trash2 size={15} />
-                            </button>
+                            {deleteConfirm === cat.kategori_id ? (
+                              <div className="flex items-center gap-1">
+                                <button onClick={() => handleDelete(cat.kategori_id)} className="px-2 py-1 text-xs bg-red-500 text-white rounded-lg hover:bg-red-600">Hapus</button>
+                                <button onClick={() => setDeleteConfirm(null)} className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded-lg">Batal</button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => setDeleteConfirm(cat.kategori_id)}
+                                className="p-2 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                title="Hapus"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table>)}
 
                 {filteredData.length === 0 && (
                   <div className="py-14 text-center">

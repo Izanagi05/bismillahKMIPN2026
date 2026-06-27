@@ -2,17 +2,20 @@ import { useState } from "react";
 import { User, Mail, Building2, Key, Shield, CheckCircle, Save } from "lucide-react";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
 
+import { authService } from "../../services/authService";
+
 interface CampusAdminSettingsProps {
   onNavigate: (page: string, data?: any) => void;
 }
 
 export function CampusAdminSettings({ onNavigate }: CampusAdminSettingsProps) {
   const [sidebarCollapsed] = useState(false);
+  const user = authService.getCurrentUser();
 
   const [form, setForm] = useState({
-    name: "Admin Utama PNJ",
-    email: "admin@pnj.ac.id",
-    campus: "Politeknik Negeri Jakarta",
+    name: user?.nama || "Admin Utama PNJ",
+    email: user?.email || "admin@pnj.ac.id",
+    campus: user?.politeknik_name || "Politeknik Negeri Jakarta",
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
@@ -60,8 +63,8 @@ export function CampusAdminSettings({ onNavigate }: CampusAdminSettingsProps) {
         </header>
 
         {/* Body */}
-        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto" data-lenis-prevent="true p-6">
-          <div className="max-w-3xl mx-auto space-y-6">
+        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto p-6">
+          <div className="max-w-4xl mx-auto space-y-6">
 
             {formSuccess && (
               <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">

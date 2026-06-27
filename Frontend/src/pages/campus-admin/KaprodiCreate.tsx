@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, CheckCircle, Key, GraduationCap, Mail, Phone, Shield } from "lucide-react";
+import { ArrowLeft, CheckCircle, Key, GraduationCap, Mail, Phone, Shield, Loader2 } from "lucide-react";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
+import apiClient from "../../services/api/client";
 
-interface KaprodiFormProps {
+interface KaprodiCreateProps {
   onNavigate: (page: string, data?: any) => void;
-  kaprodi?: any;
-  mode?: "create" | "edit";
 }
 
 const PROGRAMS = [
@@ -14,29 +13,43 @@ const PROGRAMS = [
   "Desain Produk", "Teknik Listrik", "Lainnya",
 ];
 
-export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFormProps) {
-  const isEdit = mode === "edit" && kaprodi;
-
+export function KaprodiCreate({ onNavigate }: KaprodiCreateProps) {
   const [form, setForm] = useState({
-    name: isEdit ? kaprodi.name : "",
-    program: isEdit ? kaprodi.program : "",
-    email: isEdit ? kaprodi.email : "",
-    phone: isEdit ? kaprodi.phone : "",
-    employeeId: isEdit ? (kaprodi.employeeId || "") : "",
-    status: isEdit ? kaprodi.status : "active",
+    name: "",
+    program: "",
+    email: "",
+    phone: "",
+    employeeId: "",
+    password: "",
   });
 
   const [formSuccess, setFormSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const handleSubmit = () => {
-    if (!form.name.trim() || !form.program.trim() || !form.email.trim()) return;
-    setFormSuccess(true);
-    setTimeout(() => {
-      onNavigate("campus-admin-kaprodi");
-    }, 2000);
+  const handleSubmit = async () => {
+    if (!form.name.trim() || !form.program.trim() || !form.email.trim() || !form.password.trim()) return;
+    
+    setSubmitting(true);
+    try {
+      await apiClient.post('/campus/kaprodi', {
+        nama: form.name,
+        email: form.email,
+        no_telp: form.phone,
+        password: form.password,
+        program: form.program,
+      });
+
+      setFormSuccess(true);
+      setTimeout(() => {
+        onNavigate("campus-admin-kaprodi");
+      }, 2000);
+    } catch (error: any) {
+      alert(error.message || "Gagal membuat akun Kaprodi");
+      setSubmitting(false);
+    }
   };
 
   const inputCls = "w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] transition-colors bg-white";
@@ -57,10 +70,10 @@ export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFor
             </button>
             <div>
               <h1 className="text-gray-900 font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "18px" }}>
-                {isEdit ? "Edit Akun Kaprodi" : "Tambah Kaprodi Baru"}
+                Tambah Kaprodi Baru
               </h1>
               <p className="text-gray-400 text-xs">
-                {isEdit ? `Memperbarui data: ${kaprodi.name}` : "Daftarkan Kepala Program Studi baru ke sistem"}
+                Daftarkan Kepala Program Studi baru ke sistem
               </p>
             </div>
           </div>
@@ -70,10 +83,11 @@ export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFor
             </button>
             <button
               onClick={handleSubmit}
-              disabled={!form.name.trim() || !form.program.trim() || !form.email.trim()}
-              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
+              disabled={!form.name.trim() || !form.program.trim() || !form.email.trim() || !form.password.trim() || submitting}
+              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
             >
-              {isEdit ? "Simpan Perubahan" : "Tambah Kaprodi"}
+              {submitting && <Loader2 size={16} className="animate-spin" />}
+              Tambah Kaprodi
             </button>
           </div>
         </header>
@@ -86,7 +100,7 @@ export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFor
                 <CheckCircle size={40} className="text-green-500" />
               </div>
               <h2 className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                {isEdit ? "Data Kaprodi Diperbarui!" : "Akun Kaprodi Berhasil Dibuat!"}
+                Akun Kaprodi Berhasil Dibuat!
               </h2>
               <p className="text-gray-500 text-sm">Mengalihkan ke daftar Kaprodi...</p>
             </div>
@@ -146,37 +160,14 @@ export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFor
                   </div>
                 </div>
 
-                {/* Status (edit only) */}
-                {isEdit && (
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">Status Akun</label>
-                    <div className="flex gap-3">
-                      {["active", "inactive"].map((s) => (
-                        <button
-                          key={s} type="button"
-                          onClick={() => update("status", s)}
-                          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-colors ${form.status === s ? (s === "active" ? "border-green-300 bg-green-50 text-green-700" : "border-red-300 bg-red-50 text-red-700") : "border-gray-200 text-gray-500 hover:bg-gray-50"}`}
-                        >
-                          <Shield size={14} />
-                          {s === "active" ? "Aktif" : "Nonaktif"}
-                        </button>
-                      ))}
-                    </div>
+                {/* Password field */}
+                <div className="mt-4">
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">Password <span className="text-red-500">*</span></label>
+                  <div className="relative">
+                    <Key size={16} className="absolute left-3 top-3 text-gray-400" />
+                    <input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] transition-colors" placeholder="Masukkan password untuk akun Kaprodi" />
                   </div>
-                )}
-
-                {/* New account info */}
-                {!isEdit && (
-                  <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 flex gap-3 mt-2">
-                    <Key size={16} className="text-amber-500 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-xs font-bold text-amber-800">Password Sementara Otomatis</div>
-                      <div className="text-[11px] text-amber-600 mt-0.5">
-                        Password sementara akan di-generate secara otomatis dan dikirimkan ke email akses yang terdaftar beserta link aktivasi akun.
-                      </div>
-                    </div>
-                  </div>
-                )}
+                </div>
               </div>
 
               {/* Bottom Actions */}
@@ -186,10 +177,11 @@ export function KaprodiForm({ onNavigate, kaprodi, mode = "create" }: KaprodiFor
                   <button onClick={() => onNavigate("campus-admin-kaprodi")} className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">Batal</button>
                   <button
                     onClick={handleSubmit}
-                    disabled={!form.name.trim() || !form.program.trim() || !form.email.trim()}
-                    className="px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm"
+                    disabled={!form.name.trim() || !form.program.trim() || !form.email.trim() || !form.password.trim() || submitting}
+                    className="px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-semibold hover:bg-[#1a3278] transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
                   >
-                    {isEdit ? "Simpan Perubahan" : "Tambah Kaprodi"}
+                    {submitting && <Loader2 size={16} className="animate-spin" />}
+                    Tambah Kaprodi
                   </button>
                 </div>
               </div>

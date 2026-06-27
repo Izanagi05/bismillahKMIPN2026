@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import {
   Search, Filter, Star, ChevronDown, X, Sparkles, ArrowRight,
   Grid3x3, List, TrendingUp, SlidersHorizontal, BookOpen, Zap,
-  Globe, Users, Award, ExternalLink, MessageSquare
+  Globe, Users, Award, ExternalLink, MessageSquare, Loader2
 } from "lucide-react";
 import { CardComponent } from "../../components/user/CardComponent";
+import apiClient from "../../services/api/client";
 
 interface ProjectExploreProps {
   onNavigate: (page: string, data?: any) => void;
@@ -14,9 +15,7 @@ interface ProjectExploreProps {
 
 const INITIAL_PROJECTS: any[] = [];
 
-const CAMPUSES = ["Semua", "Politeknik Negeri Bandung", "Politeknik Elektronika Negeri Surabaya", "Politeknik Negeri Jakarta", "Politeknik Negeri Semarang", "Politeknik Negeri Malang"];
-const CATEGORIES_FILTER = ["Semua", "AgriTech", "Teknologi Bisnis", "Manufaktur", "Kesehatan", "Lingkungan", "Energi Terbarukan", "Teknologi Pertanian", "Teknologi Budaya"];
-const TRL_OPTIONS = ["Semua", "TRL 1-3", "TRL 4-6", "TRL 7-9"];
+
 
 const AI_SUGGESTIONS = [
   { query: "mesin pertanian otomatis", matches: 14 },
@@ -30,7 +29,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory || "Semua");
   const [selectedCampus, setSelectedCampus] = useState("Semua");
-  const [selectedTRL, setSelectedTRL] = useState("Semua");
+
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState("relevance");
@@ -40,50 +39,62 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
   const [isSearching, setIsSearching] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(!!initialQuery);
   
+  const [dynamicCampuses, setDynamicCampuses] = useState<string[]>(["Semua"]);
+  const [dynamicCategories, setDynamicCategories] = useState<string[]>(["Semua"]);
   const [allProjects, setAllProjects] = useState<any[]>(INITIAL_PROJECTS);
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/projects")
-      .then(res => res.json())
-      .then(data => {
-        const publishedData = data.filter((d: any) => d.is_published === 1 || d.is_published === true);
-        const mapped = publishedData.map((d: any) => ({
-          id: d.project_id || d.id,
-          title: d.judul,
-          subtitle: d.subtitle || "",
-          desc: d.deskripsi_singkat || d.deskripsi_detail,
-          category: d.kategori || "Umum",
-          campus: "Politeknik Negeri",
-          prodi: "Program Studi",
-          trl: 6,
-          tags: d.tags ? d.tags.split(',') : [],
-          image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop",
-          color: "from-blue-500 to-cyan-500",
-          rating: 0,
-          views: d.jumlah_dilihat || 0,
-          originalData: d
-        }));
-        
-        mapped.sort((a: any, b: any) => b.id - a.id);
-        setAllProjects(mapped);
-      })
-      .catch(err => console.error(err))
-      .finally(() => setDataLoading(false));
+    Promise.all([
+      apiClient.get('/projects'),
+      apiClient.get('/kategori'),
+      apiClient.get('/politeknik')
+    ])
+    .then(([projectsData, categoriesData, campusesData]) => {
+      const publishedData = projectsData.filter((d: any) => d.is_published === 1 || d.is_published === true);
+      const mapped = publishedData.map((d: any) => ({
+        id: d.project_id || d.id,
+        title: d.judul,
+        subtitle: d.subtitle || "",
+        desc: d.deskripsi_singkat || d.deskripsi_detail,
+        category: d.kategori?.nama || "Umum",
+        campus: d.politeknik_prodi?.politeknik?.nama || "Politeknik Negeri",
+        prodi: d.politeknik_prodi?.prodi?.nama || "Program Studi",
+        tags: d.tags ? (typeof d.tags === 'string' ? d.tags.split(',') : d.tags) : [],
+        image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=250&fit=crop",
+        color: "from-blue-500 to-cyan-500",
+        rating: 0,
+        views: d.jumlah_dilihat || 0,
+        originalData: d
+      }));
+      
+      mapped.sort((a: any, b: any) => b.id - a.id);
+      setAllProjects(mapped);
+      
+      // With apiClient, data is unwrapped automatically
+      const catArray = Array.isArray(categoriesData) ? categoriesData : [];
+      const campusArray = Array.isArray(campusesData) ? campusesData : [];
+
+      const catList = catArray.map((c: any) => c.nama).filter(Boolean);
+      const campusList = campusArray.map((c: any) => c.nama).filter(Boolean);
+      
+      setDynamicCategories(["Semua", ...catList]);
+      setDynamicCampuses(["Semua", ...campusList]);
+    })
+    .catch(err => console.error("Error fetching data:", err))
+    .finally(() => setDataLoading(false));
   }, []);
 
   const filteredProjects = allProjects.filter((p) => {
     const qMatch = !searchQuery || p.title.toLowerCase().includes(searchQuery.toLowerCase()) || (p.desc && p.desc.toLowerCase().includes(searchQuery.toLowerCase())) || p.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
     const catMatch = selectedCategory === "Semua" || p.category === selectedCategory;
     const campusMatch = selectedCampus === "Semua" || p.campus === selectedCampus;
-    const trlMatch = selectedTRL === "Semua" || (selectedTRL === "TRL 1-3" && p.trl <= 3) || (selectedTRL === "TRL 4-6" && p.trl >= 4 && p.trl <= 6) || (selectedTRL === "TRL 7-9" && p.trl >= 7);
-    return qMatch && catMatch && campusMatch && trlMatch;
+    return qMatch && catMatch && campusMatch;
   });
 
   const sortedProjects = [...filteredProjects].sort((a, b) => {
     if (sortBy === "rating") return b.rating - a.rating;
     if (sortBy === "views") return b.views - a.views;
-    if (sortBy === "trl") return b.trl - a.trl;
     return 0;
   });
 
@@ -213,7 +224,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                   Filter
                 </h3>
                 <button
-                  onClick={() => { setSelectedCategory("Semua"); setSelectedCampus("Semua"); setSelectedTRL("Semua"); }}
+                  onClick={() => { setSelectedCategory("Semua"); setSelectedCampus("Semua"); }}
                   className="text-xs text-[#2563EB] hover:underline"
                 >
                   Reset
@@ -224,7 +235,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
               <div className="mb-5">
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Kategori</div>
                 <div className="space-y-1">
-                  {CATEGORIES_FILTER.map((cat) => (
+                  {dynamicCategories.map(cat => (
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
@@ -240,31 +251,11 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                 </div>
               </div>
 
-              {/* TRL Filter */}
-              <div className="mb-5">
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">TRL/PML</div>
-                <div className="space-y-1">
-                  {TRL_OPTIONS.map((trl) => (
-                    <button
-                      key={trl}
-                      onClick={() => setSelectedTRL(trl)}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                        selectedTRL === trl
-                          ? "bg-[#14B8A6]/10 text-[#0d9488] font-medium"
-                          : "text-gray-600 hover:bg-gray-50"
-                      }`}
-                    >
-                      {trl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Campus Filter */}
               <div>
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Politeknik</div>
                 <div className="space-y-1">
-                  {CAMPUSES.map((c) => (
+                  {dynamicCampuses.map((c) => (
                     <button
                       key={c}
                       onClick={() => setSelectedCampus(c)}
@@ -298,8 +289,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                     <span>Urutkan: {
                       sortBy === "relevance" ? "Relevansi" :
                       sortBy === "rating" ? "Rating Tertinggi" :
-                      sortBy === "views" ? "Paling Dilihat" :
-                      sortBy === "trl" ? "TRL Tertinggi" : "Relevansi"
+                      sortBy === "views" ? "Paling Dilihat" : "Relevansi"
                     }</span>
                     <ChevronDown size={14} className={`transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`} />
                   </button>
@@ -310,8 +300,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                         {[
                           { value: "relevance", label: "Relevansi" },
                           { value: "rating", label: "Rating Tertinggi" },
-                          { value: "views", label: "Paling Dilihat" },
-                          { value: "trl", label: "TRL Tertinggi" }
+                          { value: "views", label: "Paling Dilihat" }
                         ].map((item) => (
                           <button
                             key={item.value}
@@ -360,7 +349,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                 <h3 className="text-gray-900 font-semibold mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Tidak Ada Hasil</h3>
                 <p className="text-gray-500 text-sm mb-4">Tidak ada inovasi yang cocok dengan filter Anda.</p>
                 <button
-                  onClick={() => { setSearchQuery(""); setSelectedCategory("Semua"); setSelectedCampus("Semua"); setSelectedTRL("Semua"); setAiMode(false); }}
+                  onClick={() => { setSearchQuery(""); setSelectedCategory("Semua"); setSelectedCampus("Semua"); setAiMode(false); }}
                   className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1E3A8A] text-white text-sm font-medium mx-auto hover:bg-[#1a3278]"
                 >
                   <Sparkles size={14} />

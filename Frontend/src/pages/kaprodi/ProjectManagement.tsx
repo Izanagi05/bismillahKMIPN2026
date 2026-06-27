@@ -5,6 +5,7 @@ import {
   User, Users, Clock, ExternalLink
 } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
+import apiClient from "../../services/api/client";
 
 interface ProjectManagementProps {
   onNavigate: (page: string, data?: any) => void;
@@ -19,8 +20,7 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
   const fetchProjects = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:8000/api/projects");
-      const data = await res.json();
+      const data = await apiClient.get('/kaprodi/projects');
       
       const mapped = data.map((d: any) => ({
         id: d.project_id,
@@ -68,15 +68,12 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
 
   const handleDelete = async (id: number) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/projects/${id}`, {
-        method: "DELETE"
-      });
-      if (!res.ok) throw new Error("Gagal menghapus proyek");
+      await apiClient.delete(`/projects/${id}`);
       
       setProjects((prev) => prev.filter((p) => p.id !== id));
       setDeleteConfirm(null);
     } catch (err: any) {
-      alert(err.message);
+      alert(err.message || "Gagal menghapus proyek");
     }
   };
 

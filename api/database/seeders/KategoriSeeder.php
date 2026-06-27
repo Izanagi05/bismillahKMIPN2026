@@ -25,13 +25,14 @@ class KategoriSeeder extends Seeder
         ];
 
         foreach ($categories as $index => $category) {
-            DB::table('kategoris')->insert([
-                'kategori_id' => $index + 1,
-                'nama' => $category,
-                'deskripsi' => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            DB::table('kategoris')->updateOrInsert(
+                ['kategori_id' => $index + 1],
+                [
+                    'nama' => $category,
+                    'updated_at' => now(),
+                    'created_at' => now()
+                ]
+            );
         }
     }
 }

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
+import apiClient from "../../services/api/client";
 
 interface KaprodiDashboardProps {
   onNavigate: (page: string, data?: any) => void;
@@ -116,7 +117,10 @@ const INQUIRIES = [
   },
 ];
 
+import { authService } from "../../services/authService";
+
 export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
+  const user = authService.getCurrentUser();
   const [showAddProject, setShowAddProject] = useState(false);
   const [addSuccess, setAddSuccess] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<any | null>(null);
@@ -128,8 +132,7 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/projects")
-      .then(res => res.json())
+    apiClient.get("/kaprodi/projects")
       .then(data => {
         const mapped = data.map((d: any) => ({
           id: d.project_id || d.id,
@@ -141,7 +144,7 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
           views: d.jumlah_dilihat || 0,
           inquiries: 0,
           status: d.is_published ? "published" : "draft",
-          category: d.kategori || "Umum",
+          category: d.kategori?.nama || "Umum",
           rating: 0,
           image: d.thumbnail_url || "https://images.unsplash.com/photo-1518770660439-4636190af475?w=80&h=60&fit=crop",
           originalData: d
@@ -259,7 +262,7 @@ export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
               <h1 className="text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "22px", fontWeight: 700 }}>
                 Dashboard Kaprodi
               </h1>
-              <p className="text-gray-500 text-sm mt-0.5">Program Studi Teknik Elektronika • Politeknik Negeri Bandung</p>
+              <p className="text-gray-500 text-sm mt-0.5">Program Studi {user?.prodi_name || "Teknik Elektronika"} • {user?.politeknik_name || "Politeknik Negeri Bandung"}</p>
             </div>
 
             {/* KPIs */}
