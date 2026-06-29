@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ProjectInquiry extends Model
 {
     use HasFactory;
-    
+
     protected $table = 'project_inquiries';
     protected $primaryKey = 'inquiry_id';
 
@@ -20,6 +20,9 @@ class ProjectInquiry extends Model
         'instansi',
         'pesan',
         'status',
+        'reply_message',
+        'replied_by',
+        'replied_at'
     ];
 
     public function project()

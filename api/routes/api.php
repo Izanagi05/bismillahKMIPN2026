@@ -44,17 +44,19 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
-    
+    Route::get('/me',[LoginController::class, 'me']);
+
     // Dashboards
     Route::get('/dashboard/campus', [CampusDashboardController::class, 'index']);
     Route::get('/dashboard/superadmin', [SuperadminDashboardController::class, 'index']);
-    
+
     // Campus Admin Kaprodi
     Route::get('/campus/kaprodi', [KaprodiController::class, 'index']);
+    Route::get('/campus/kaprodiById/{id}', [KaprodiController::class, 'show']);
     Route::post('/campus/kaprodi', [KaprodiController::class, 'store']);
     Route::put('/campus/kaprodi/{id}', [KaprodiController::class, 'update']);
     Route::delete('/campus/kaprodi/{id}', [KaprodiController::class, 'destroy']);
-    
+
     // Superadmin Campus Admin
     Route::get('/superadmin/campus-admin', [SuperadminCampusAdminController::class, 'index']);
     Route::post('/superadmin/campus-admin', [SuperadminCampusAdminController::class, 'store']);
@@ -64,6 +66,7 @@ Route::middleware('auth:api')->group(function () {
     // Projects
     Route::get('/kaprodi/projects', [ProjectController::class, 'kaprodiIndex']);
     Route::post('/projects', [ProjectController::class, 'store']);
+    Route::post('/searchSemantic', [ProjectController::class, 'searchSemantic']);
     Route::put('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
 });
@@ -133,6 +136,7 @@ Route::prefix('project-inquiries')->group(function () {
     Route::get('/{id}', [ProjectInquiryController::class, 'show']);
 
     Route::post('/create', [ProjectInquiryController::class, 'store']);
+    Route::post('/reply/', [ProjectInquiryController::class, 'reply']);
     Route::post('/update/{id}', [ProjectInquiryController::class, 'update']);
     Route::post('/delete/{id}', [ProjectInquiryController::class, 'destroy']);
 

@@ -8,6 +8,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 import apiClient from "../../services/api/client";
+import { useAuth } from "../../hooks/useAuth";
 
 interface KaprodiDashboardProps {
   onNavigate: (page: string, data?: any) => void;
@@ -120,7 +121,8 @@ const INQUIRIES = [
 import { authService } from "../../services/authService";
 
 export function KaprodiDashboard({ onNavigate }: KaprodiDashboardProps) {
-  const user = authService.getCurrentUser();
+  
+const { user } = useAuth(); 
   const [showAddProject, setShowAddProject] = useState(false);
   const [addSuccess, setAddSuccess] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<any | null>(null);

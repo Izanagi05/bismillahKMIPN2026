@@ -19,7 +19,10 @@ return new class extends Migration
             $table->string('nomor_telepon_pengirim', 20)->nullable();
             $table->string('instansi', 255)->nullable();
             $table->text('pesan');
-            $table->string('status', 50);
+            $table->string('status');
+            $table->text('reply_message')->nullable();
+            $table->timestamp('replied_at')->nullable();
+            $table->unsignedBigInteger('replied_by')->nullable();
             $table->timestamps();
             $table->foreign('project_id')->references('project_id')->on('projects');
         });

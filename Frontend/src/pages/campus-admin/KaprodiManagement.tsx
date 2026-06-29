@@ -126,7 +126,7 @@ export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
                         <td className="py-4 px-5 text-right">
                           <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
-                              onClick={() => onNavigate("campus-admin-kaprodi-edit", { kaprodi })}
+                              onClick={() => onNavigate("campus-admin-kaprodi-edit", { user_id:kaprodi.id ??99})}
                               className="p-2 rounded-xl text-gray-400 hover:text-[#1E3A8A] hover:bg-blue-50 transition-colors"
                             >
                               <Edit2 size={16} />

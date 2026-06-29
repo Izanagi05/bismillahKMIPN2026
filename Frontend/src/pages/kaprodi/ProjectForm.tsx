@@ -15,7 +15,7 @@ interface ProjectFormProps {
 
 export function ProjectForm({ onNavigate }: ProjectFormProps) {
   const [kategoriList, setKategoriList] = useState<any[]>([]);
-  const currentUser = authService.getCurrentUser();
+  // const currentUser = authService.getCurrentUser();
 
   const [form, setForm] = useState({
     title: "",
@@ -70,7 +70,7 @@ export function ProjectForm({ onNavigate }: ProjectFormProps) {
       }
 
       const payload = {
-        politeknik_prodi_id: currentUser?.politeknik_prodi_id ?? 1,
+        // politeknik_prodi_id: currentUser?.politeknik_prodi_id ?? 1,
         kategori_id: form.kategori_id || 1,
         judul: form.title,
         subtitle: form.subtitle,

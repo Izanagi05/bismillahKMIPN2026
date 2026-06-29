@@ -29,7 +29,7 @@ class Politeknik extends Model
             Prodi::class,
             'politeknik_prodis',
             'politeknik_id',
-            'prodi_id'
+            'prodi_id',
         );
     }
 }

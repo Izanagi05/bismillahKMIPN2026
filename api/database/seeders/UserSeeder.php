@@ -37,7 +37,7 @@ class UserSeeder extends Seeder
             [
                 'role_id'              => 3,
                 'politeknik_id'        => 12, // POLBAN
-                'politeknik_prodi_id'  => 1,
+                'politeknik_prodi_id'  => 210,
                 'nama'                 => 'Kaprodi Polban',
                 'email'                => 'kaprodi@polban.ac.id',
                 'password'             => Hash::make('password123'),

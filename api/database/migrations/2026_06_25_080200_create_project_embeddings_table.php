@@ -12,15 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('project_embeddings', function (Blueprint $table) {
-           $table->bigIncrements('embedding_id');
-    $table->unsignedBigInteger('project_id');
+          $table->bigIncrements('embedding_id');
+    $table->unsignedBigInteger('project_id')->unique();
     $table->string('nama_model', 100);
     $table->text('embedding');
     $table->integer('dimensi');
-    $table->string('content_hash', 255);
+    $table->string('content_hash', 255)->nullable();
     $table->foreign('project_id')->references('project_id')->on('projects');
-
-            $table->timestamps();
+    $table->timestamps();
         });
     }
 

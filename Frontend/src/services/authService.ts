@@ -25,11 +25,13 @@ export const authService = {
     }
   },
 
-  getCurrentUser(): User | null {
-    const raw = localStorage.getItem(AUTH_USER_KEY);
-    if (!raw) return null;
+  async getCurrentUser(): Promise<User | null> {
+    const data = await apiClient.get<User>(ENDPOINTS.USERLOGIN);
+    // const raw = localStorage.getItem(AUTH_USER_KEY);
+    console.log('usre ',data)
+    if (!data) return null;
     try {
-      return JSON.parse(raw) as User;
+      return data ;
     } catch {
       return null;
     }

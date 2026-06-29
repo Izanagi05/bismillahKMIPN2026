@@ -50,7 +50,7 @@ class PoliteknikController extends Controller
     {
         try {
 
-            $data = Politeknik::find($id);
+            $data = Politeknik::with(['prodis'])->find($id);
 
             if (!$data) {
                 return $this->errorResponse(

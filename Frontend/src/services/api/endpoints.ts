@@ -3,6 +3,7 @@ export const ENDPOINTS = {
   // Auth
   LOGIN: '/login',
   LOGOUT: '/logout',
+  USERLOGIN:'/me',
 
   // Projects
   PROJECTS: '/projects',
@@ -15,6 +16,10 @@ export const ENDPOINTS = {
   // Prodi
   PRODI: '/prodi',
 
+
+KAPRODIS: '/campus/kaprodi',
+KAPRODI: (id: number | string) =>
+  `/campus/kaprodiById/${id}`,
   // PoliteknikProdi (prodi per kampus)
   POLITEKNIK_PRODI: '/politeknik-prodi',
   POLITEKNIK_PRODI_BY_ID: (id: number | string) => `/politeknik-prodi/${id}`,

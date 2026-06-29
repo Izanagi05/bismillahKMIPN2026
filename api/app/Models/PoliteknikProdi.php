@@ -11,7 +11,7 @@ class PoliteknikProdi extends Model
     protected $table = 'politeknik_prodis';
     protected $primaryKey = 'politeknik_prodi_id';
 
-    protected $fillable = ['politeknik_id', 'prodi_id'];
+    protected $fillable = ['politeknik_prodi_id','politeknik_id', 'prodi_id'];
 
     public function politeknik()
     {

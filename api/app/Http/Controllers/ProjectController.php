@@ -2,21 +2,120 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PoliteknikProdi;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\ProjectSupervisor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
+    public function searchSemantic(Request $request)
+    {
+
+       try {
+
+        $response = Http::timeout(30)->post(
+            'http://127.0.0.1:8001/search',
+            [
+                'query' => $request->input('query'),
+                'top_k' => $request->input('top_k', 5)
+            ]
+        );
+
+        if ($response->failed()) {
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'AI service error',
+                'detail' => $response->body()
+            ], 500);
+        }
+
+        $aiData = $response->json();
+
+        $aiResults = collect(
+            $aiData['results']
+        );
+
+        $projectIds = $aiResults
+            ->pluck('project_id')
+            ->toArray();
+
+        $scoreMap = $aiResults
+            ->keyBy('project_id');
+
+        $projects = Project::with([
+            'kategori',
+            'politeknikProdi.prodi',
+            'politeknikProdi.politeknik'
+        ])
+        ->whereIn(
+            'project_id',
+            $projectIds
+        )
+        ->get();
+
+        $results = $projects
+            ->map(function ($project) use ($scoreMap) {
+                return [
+                    'project_id' =>
+                        $project->project_id,
+                    'judul' =>
+                        $project->judul,
+                    'deskripsi_singkat' =>
+                        $project->deskripsi_singkat,
+                    'deskripsi_detail' =>
+                        $project->deskripsi_detail,
+                    'thumbnail_url' =>
+                        $project->thumbnail_url,
+                    'demo_url' =>
+                        $project->demo_url,
+                    'repository_url' =>
+                        $project->repository_url,
+                    'score' =>
+                        $scoreMap[$project->project_id]['score'] ?? 0,
+                    'kategori' =>
+                        $project->kategori?->nama,
+                    'prodi' =>
+                        $project->politeknikProdi?->prodi?->nama,
+                    'politeknik' =>
+                        $project->politeknikProdi?->politeknik?->nama,
+                ];
+            })
+            ->sortByDesc('score')
+            ->values();
+
+        return response()->json([
+
+            'status' => 'success',
+            'original_query' =>
+                $aiData['original_query'],
+            'rewritten_query' =>
+                $aiData['rewritten_query'],
+            'total' =>
+                $results->count(),
+            'results' =>
+                $results
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Cannot connect to AI service',
+            'error' => $e->getMessage()
+        ], 500);
+
+    }
+    }
     public function index(Request $request)
     {
         // Public endpoint: return all published projects
         $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
             ->where('is_published', true);
-        return $query->get();
+        return $query->take(80)->get();
     }
 
     public function kaprodiIndex(Request $request)
@@ -25,10 +124,13 @@ class ProjectController extends Controller
         if (!$user || $user->role_id != 3) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-
+        $politeknikProdi = PoliteknikProdi::where('politeknik_id', $user->politeknik_id)
+            ->where('prodi_id', $user->politeknik_prodi_id)
+            ->first();
+        // dd($politeknikProdi->politeknik_prodi_id);
         $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
-            ->where('politeknik_prodi_id', $user->politeknik_prodi_id);
-            
+            ->where('politeknik_prodi_id', $politeknikProdi->politeknik_prodi_id);
+
         return $query->get();
     }
 
@@ -64,8 +166,11 @@ class ProjectController extends Controller
             }
 
             // Create Project
+            $politeknikProdi = PoliteknikProdi::where('politeknik_id', $user->politeknik_id)
+                ->where('prodi_id', $user->politeknik_prodi_id)
+                ->first();
             $project = Project::create([
-                'politeknik_prodi_id' => $user->politeknik_prodi_id,
+                'politeknik_prodi_id' => $politeknikProdi->politeknik_prodi_id,
                 'kategori_id' => $request->kategori_id,
                 'judul' => $request->judul,
                 'slug' => Str::slug($request->judul) . '-' . time(),
@@ -121,7 +226,6 @@ class ProjectController extends Controller
                 'message' => 'Project successfully published',
                 'data' => $project
             ]);
-
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -161,11 +265,13 @@ class ProjectController extends Controller
             DB::beginTransaction();
 
             $data = Project::findOrFail($id);
-            
-            if ($data->politeknik_prodi_id != $user->politeknik_prodi_id) {
+            $politeknikProdi = PoliteknikProdi::where('politeknik_id', $user->politeknik_id)
+                ->where('prodi_id', $user->politeknik_prodi_id)
+                ->first();
+            if ($data->politeknik_prodi_id != $politeknikProdi->politeknik_prodi_id) {
                 return response()->json(['message' => 'Forbidden'], 403);
             }
-            
+
             $tagsString = null;
             if ($request->has('tags') && is_array($request->tags)) {
                 $tagsString = implode(',', array_filter($request->tags));

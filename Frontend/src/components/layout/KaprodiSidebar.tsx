@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { LayoutDashboard, BookOpen, MessageSquare, LogOut, Settings, Building2 } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 import { authService } from "../../services/authService";
 
 interface KaprodiSidebarProps {
@@ -16,18 +17,9 @@ export function KaprodiSidebar({ activePage, onNavigate, badgeCount = 0 }: Kapro
     { id: "kaprodi-settings", icon: <Settings size={18} />, label: "Pengaturan Profil" },
   ];
 
-  const [user, setUser] = useState<any>(null);
+  // const [user, setUser] = useState<any>(null);
 
-  useEffect(() => {
-    const authUser = localStorage.getItem('auth_user');
-    if (authUser) {
-      try {
-        setUser(JSON.parse(authUser));
-      } catch (e) {
-        console.error("Gagal parse auth_user", e);
-      }
-    }
-  }, []);
+const { user, logout } = useAuth();
 
   const getInitials = (name: string) => {
     if (!name) return "KP";

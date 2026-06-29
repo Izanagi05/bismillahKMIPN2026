@@ -1,6 +1,5 @@
 export interface User {
-  user_id: number;
-  role_id: number;
+  id?:number;
   role_name: string;
   politeknik_id?: number;
   politeknik_prodi_id?: number;

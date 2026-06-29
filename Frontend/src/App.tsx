@@ -33,6 +33,7 @@ import { ProjectForm } from "./pages/kaprodi/ProjectForm";
 import { ProjectFormEdit } from "./pages/kaprodi/ProjectFormEdit";
 import { InterestForm } from "./pages/kaprodi/InterestForm";
 import { KaprodiSettings } from "./pages/kaprodi/KaprodiSettings";
+import { AuthProvider } from "./contexts/AuthContext";
 
 
 type Page =
@@ -84,7 +85,21 @@ const ALL_PAGES = [
 ];
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>("landing");
+  // const [currentPage, setCurrentPage] = useState<Page>("landing");
+  const getInitialPage = (): Page => {
+  const path = window.location.pathname.replace(/^\//, "");
+
+  if (!path) return "landing";
+
+  if (ALL_PAGES.includes(path)) {
+    return path as Page;
+  }
+
+  return "landing";
+};
+
+const [currentPage, setCurrentPage] =
+  useState<Page>(getInitialPage);
   const [pageData, setPageData] = useState<any>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(() => authService.isAuthenticated());
   const [exploreQuery, setExploreQuery] = useState("");
@@ -140,25 +155,28 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const parsePath = () => {
-      const path = window.location.pathname.replace(/^\//, "");
-      if (path === "") {
-        setCurrentPage("landing");
-      } else if (ALL_PAGES.includes(path)) {
-        if (DASHBOARD_PAGES.includes(path as Page) && !isAuthenticated) {
-          setCurrentPage("login");
-          window.history.replaceState(null, "", "/login");
-        } else {
-          setCurrentPage(path as Page);
-        }
-      }
-    };
+useEffect(() => {
+  const parsePath = () => {
+    const path = window.location.pathname.replace(/^\//, "");
 
-    parsePath();
-    window.addEventListener("popstate", parsePath);
-    return () => window.removeEventListener("popstate", parsePath);
-  }, []);
+    if (path === "") {
+      setCurrentPage("landing");
+    } else if (ALL_PAGES.includes(path)) {
+      if (
+        DASHBOARD_PAGES.includes(path as Page) &&
+        !isAuthenticated
+      ) {
+        setCurrentPage("login");
+      } else {
+        setCurrentPage(path as Page);
+      }
+    }
+  };
+
+  window.addEventListener("popstate", parsePath);
+
+  return () => window.removeEventListener("popstate", parsePath);
+}, [isAuthenticated]);
 
   const navigate = (page: string, data?: any) => {
     console.log("Navigating to:", page);
@@ -178,8 +196,14 @@ export default function App() {
       setExploreQuery("");
       setExploreCategory("");
     }
-
     let path = p === "landing" ? "/" : `/${p}`;
+
+    if (p === "kaprodi-project-edit" && data?.project_id) {
+      path += `?id=${data.project_id}`;
+    }
+    if (p === "campus-admin-kaprodi-edit" && data?.user_id) {
+      path += `?id=${data.user_id}`;
+    }
     
     if (p === "project-detail" && data) {
       const id = data.project_id || data.id;
@@ -234,6 +258,7 @@ export default function App() {
       {currentPage === "login" && (
         <Login onNavigate={navigate} onLoginSuccess={() => setIsAuthenticated(true)} />
       )}
+  <AuthProvider>
 
       {/* ── Superadmin ── */}
       {currentPage === "superadmin" && (
@@ -300,7 +325,7 @@ export default function App() {
       {currentPage === "campus-admin-kaprodi-edit" && (
         <KaprodiEdit
           onNavigate={navigate}
-          kaprodi={pageData?.kaprodi}
+          kaprodiId={pageData?.user_id}
         />
       )}
 
@@ -330,8 +355,8 @@ export default function App() {
       {currentPage === "kaprodi-project-edit" && (
         <ProjectFormEdit
           onNavigate={navigate}
-          project={pageData?.project}
-        />
+          projectId={pageData?.project_id}
+          />
       )}
 
       {currentPage === "kaprodi-interest" && (
@@ -342,6 +367,7 @@ export default function App() {
         <KaprodiSettings onNavigate={navigate} />
       )}
 
+      </AuthProvider>
       {/* VokaAI Floating Chat — only on public pages */}
       {showPublicNav && (
         <VokaAI onNavigate={navigate} />

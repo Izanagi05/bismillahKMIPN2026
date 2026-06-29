@@ -10,6 +10,30 @@ use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
+    public function me()
+{
+    $user = Auth::user();
+
+    $user->load([
+        'role',
+        'politeknik',
+        'politeknikProdi.prodi'
+    ]);
+
+    return $this->successResponse([
+
+        'role_name'           => str_replace(' ', '-', strtolower($user->role->nama ?? '')),
+        'politeknik_id'       => $user->politeknik_id,
+        'politeknik_prodi_id' => $user->politeknik_prodi_id,
+        'politeknik_name'     => $user->politeknik->nama ?? '',
+        'prodi_name'          => $user->politeknikProdi->prodi->nama ?? '',
+        'nama'                => $user->nama,
+        'email'               => $user->email,
+        'no_telp'             => $user->no_telp,
+        'foto_profil'         => $user->foto_profil,
+        'is_active'           => $user->is_active,
+    ]);
+}
 
   public function login(Request $request)
     {
