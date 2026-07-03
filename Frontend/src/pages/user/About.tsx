@@ -111,10 +111,10 @@ export function About({ onNavigate }: AboutProps) {
             </div>
             
             <div className="lg:w-1/2 relative">
-              <div className="aspect-square bg-gradient-to-tr from-blue-100 to-teal-50 rounded-3xl overflow-hidden relative border border-gray-100 shadow-2xl p-8 flex items-center justify-center">
-                 <div className="grid grid-cols-2 gap-4 w-full h-full">
-                    <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=400&fit=crop" className="w-full h-full object-cover rounded-2xl" alt="Team 1" />
-                    <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=400&h=400&fit=crop" className="w-full h-full object-cover rounded-2xl translate-y-8" alt="Team 2" />
+              <div className="aspect-square bg-gradient-to-tr from-blue-100 to-teal-50 rounded-3xl relative border border-gray-100 shadow-xl p-8 flex items-center justify-center">
+                 <div className="grid grid-cols-2 gap-6 w-full h-[90%] relative">
+                    <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=400&fit=crop" className="w-full h-full object-cover rounded-2xl shadow-lg -translate-y-4 hover:scale-[1.02] transition-transform duration-300" alt="Team 1" />
+                    <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=400&h=400&fit=crop" className="w-full h-full object-cover rounded-2xl shadow-lg translate-y-4 hover:scale-[1.02] transition-transform duration-300" alt="Team 2" />
                  </div>
               </div>
             </div>

@@ -2,6 +2,7 @@
 @import './tailwind.css';
 @import './theme.css';
 @import './globals.css';
+@import './loading.css';
 
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

@@ -1,11 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Search, ArrowRight, Sparkles, Cpu, Zap, Globe, Users, Award,
   BookOpen, Building2, ChevronRight, Star, TrendingUp, ExternalLink,
   CheckCircle, MessageSquare, FlaskConical, Leaf, Wrench, Monitor,
-  HeartPulse, Lightbulb, Play
+  HeartPulse, Lightbulb, Play, Eye
 } from "lucide-react";
 import { CardComponent } from "../../components/user/CardComponent";
+import apiClient from "../../services/api/client";
+import politeknikService from "../../services/politeknikService";
+import { CardSkeleton } from "../../components/ui/LoadingComponents";
 
 interface LandingPageProps {
   onNavigate: (page: string, data?: any) => void;
@@ -117,12 +120,7 @@ const CATEGORIES = [
   { icon: <FlaskConical size={22} />, label: "Riset Terapan", count: 276, color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
 ];
 
-const METRICS = [
-  { value: "142", label: "Politeknik", sub: "dari 34 provinsi", icon: <Building2 size={24} /> },
-  { value: "3.8K+", label: "Inovasi Aktif", sub: "siap dikolaborasikan", icon: <Lightbulb size={24} /> },
-  { value: "890+", label: "Kolaborasi", sub: "berhasil terjalin", icon: <Users size={24} /> },
-  { value: "98%", label: "Kepuasan", sub: "pengguna platform", icon: <Star size={24} /> },
-];
+
 
 const TRL_LABELS: Record<number, string> = {
   1: "Prinsip Dasar",
@@ -136,6 +134,195 @@ const TRL_LABELS: Record<number, string> = {
   9: "Sistem Teruji",
 };
 
+function CountUpStat({ value }: { value: string }) {
+  const [displayValue, setDisplayValue] = useState("0");
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    
+    // Fallback for non-animatable or loading state
+    if (value === "..." || value === "0") {
+      setDisplayValue(value);
+      return;
+    }
+
+    const match = value.match(/^([0-9.,]+)(.*)$/);
+    if (!match) {
+      setDisplayValue(value);
+      return;
+    }
+
+    const numPart = match[1];
+    const suffix = match[2];
+    
+    // Clean string to parse target number
+    const isFloat = numPart.includes('.') && numPart.split('.')[1].length !== 3;
+    const targetNum = isFloat ? parseFloat(numPart) : parseInt(numPart.replace(/\./g, ''), 10);
+    
+    if (isNaN(targetNum)) {
+      setDisplayValue(value);
+      return;
+    }
+
+    let frame = 0;
+    const totalFrames = 90; // 1.5 seconds at 60fps
+    
+    const timer = setInterval(() => {
+      frame++;
+      const progress = frame / totalFrames;
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const current = targetNum * easeOut;
+      
+      if (frame >= totalFrames) {
+        setDisplayValue(value);
+        clearInterval(timer);
+      } else {
+        if (isFloat) {
+          setDisplayValue(current.toFixed(1) + suffix);
+        } else {
+          setDisplayValue(Math.floor(current).toLocaleString('id-ID') + suffix);
+        }
+      }
+    }, 1000 / 60);
+
+    return () => clearInterval(timer);
+  }, [inView, value]);
+
+  return <div ref={ref}>{displayValue}</div>;
+}
+
+function HowItWorksScroll() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [activeStep, setActiveStep] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!containerRef.current || window.innerWidth < 768) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+      
+      const scrollProgress = -rect.top; 
+      const scrollable = rect.height - windowHeight;
+      
+      if (rect.top > 0) {
+        setActiveStep(0);
+      } else if (scrollable > 0 && scrollProgress >= scrollable) {
+        setActiveStep(2);
+      } else if (scrollable > 0) {
+        const progress = scrollProgress / scrollable;
+        if (progress < 0.33) setActiveStep(0);
+        else if (progress < 0.66) setActiveStep(1);
+        else setActiveStep(2);
+      }
+    };
+    
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const steps = [
+    {
+      num: "01",
+      icon: <Search size={24} />,
+      title: "Cari atau Ceritakan Kebutuhan",
+      desc: "Gunakan searchbar atau VokaAI untuk mencari solusi. Ceritakan kebutuhan dalam bahasa sehari-hari.",
+      color: "text-blue-600 bg-blue-100",
+      activeColor: "bg-blue-600 text-white shadow-blue-500/50",
+    },
+    {
+      num: "02",
+      icon: <Sparkles size={24} />,
+      title: "AI Merekomendasikan Solusi",
+      desc: "VokaAI mencari inovasi yang paling relevan dari database 3.800+ proyek mahasiswa seluruh Indonesia.",
+      color: "text-teal-600 bg-teal-100",
+      activeColor: "bg-teal-600 text-white shadow-teal-500/50",
+    },
+    {
+      num: "03",
+      icon: <MessageSquare size={24} />,
+      title: "Hubungi & Kolaborasi",
+      desc: "Kirim pesan langsung ke Kaprodi yang bertanggung jawab untuk memulai proses kolaborasi.",
+      color: "text-purple-600 bg-purple-100",
+      activeColor: "bg-purple-600 text-white shadow-purple-500/50",
+    }
+  ];
+
+  return (
+    <section ref={containerRef} className="md:h-[120vh] relative bg-white">
+      <div className="md:sticky md:top-0 py-12 md:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="text-center mb-16">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#14B8A6]/10 text-[#14B8A6] text-xs font-semibold uppercase tracking-wider mb-4">
+              Cara Kerja
+            </span>
+            <h2
+              className="text-gray-900"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
+            >
+              Mudah & Cepat untuk Semua Pihak
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {steps.map((step, i) => {
+              const isActive = isMobile || i === activeStep;
+              const isPast = isMobile || i < activeStep;
+              
+              return (
+                <div key={i} className={`relative text-center transition-all duration-700 ${isActive ? 'opacity-100 scale-105' : 'opacity-40 scale-95'} ${isPast ? 'opacity-100' : ''}`}>
+                  {i < 2 && (
+                    <div className="hidden md:block absolute top-12 left-[calc(50%+3rem)] right-0 h-0.5 bg-gray-200">
+                      <div 
+                        className="h-full bg-[#14B8A6] transition-all duration-1000 ease-out" 
+                        style={{ width: isPast || (isActive && activeStep > i) ? '100%' : '0%' }}
+                      />
+                    </div>
+                  )}
+                  <div className={`inline-flex p-4 rounded-2xl mb-4 transition-all duration-700 shadow-lg ${isActive || isPast ? step.activeColor : step.color + ' shadow-transparent'}`}>
+                    {step.icon}
+                  </div>
+                  <div className={`text-3xl font-black mb-2 transition-colors duration-700 ${isActive || isPast ? 'text-gray-300' : 'text-gray-100'}`} style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    {step.num}
+                  </div>
+                  <h3 className={`font-semibold mb-3 transition-colors duration-700 ${isActive || isPast ? 'text-gray-900' : 'text-gray-400'}`} style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    {step.title}
+                  </h3>
+                  <p className={`text-sm leading-relaxed transition-colors duration-700 ${isActive || isPast ? 'text-gray-600' : 'text-gray-400'}`}>{step.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LandingPage({ onNavigate }: LandingPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [typingIdx, setTypingIdx] = useState(0);
@@ -146,11 +333,20 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const [featuredProjects, setFeaturedProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [metricsData, setMetricsData] = useState([
+    { value: "142", label: "Politeknik", sub: "Seluruh Indonesia", icon: <Building2 size={24} /> },
+    { value: "3.8K+", label: "Inovasi Aktif", sub: "Siap dikolaborasikan", icon: <Lightbulb size={24} /> },
+    { value: "120+", label: "Kolaborasi", sub: "Berhasil terjalin", icon: <Users size={24} /> },
+    { value: "10K+", label: "Kunjungan", sub: "Website dilihat", icon: <Eye size={24} /> },
+  ]);
+
   useEffect(() => {
-    fetch("http://localhost:8000/api/projects")
-      .then(res => res.json())
-      .then(data => {
-        const publishedData = data.filter((d: any) => d.is_published === 1 || d.is_published === true);
+    Promise.all([
+      apiClient.get('/projects'),
+      politeknikService.getAll()
+    ])
+      .then(([projectsData, politeknikData]: [any, any]) => {
+        const publishedData = projectsData.filter((d: any) => d.is_published === 1 || d.is_published === true);
         const mapped = publishedData.map((d: any) => ({
           id: d.project_id || d.id,
           title: d.judul,
@@ -168,6 +364,37 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           originalData: d
         }));
         
+        // Calculate dynamic metrics
+        const totalPoliteknikMaster = Array.isArray(politeknikData) ? politeknikData.length : 0;
+        const totalInovasi = publishedData.length;
+        const totalViews = publishedData.reduce((sum: number, d: any) => sum + (d.jumlah_dilihat || 0), 0);
+
+        // Initial metrics based on data
+        setMetricsData([
+          { value: totalPoliteknikMaster > 0 ? totalPoliteknikMaster.toString() : "142", label: "Politeknik", sub: "Seluruh Indonesia", icon: <Building2 size={24} /> },
+          { value: totalInovasi > 0 ? totalInovasi.toString() : "3.8K+", label: "Inovasi Aktif", sub: "Siap dikolaborasikan", icon: <Lightbulb size={24} /> },
+          { value: "120+", label: "Kolaborasi", sub: "Berhasil terjalin", icon: <Users size={24} /> },
+          { value: totalViews > 0 ? totalViews.toLocaleString('id-ID') : "10K+", label: "Kunjungan", sub: "Website dilihat", icon: <Eye size={24} /> },
+        ]);
+
+        // Tracker logic
+        const sessionToken = sessionStorage.getItem('vokahub_session_token') || Math.random().toString(36).substring(2);
+        sessionStorage.setItem('vokahub_session_token', sessionToken);
+        
+        apiClient.post('/tracking/visit', { session_token: sessionToken })
+          .then((res: any) => {
+            if (res.data && res.data.total_visits !== undefined) {
+               const realVisits = res.data.total_visits;
+               // Update only the Kunjungan metric, adding a 10K baseline to make it look big if desired
+               setMetricsData(prev => {
+                 const newMetrics = [...prev];
+                 newMetrics[3] = { ...newMetrics[3], value: (10000 + realVisits).toLocaleString('id-ID') + "+" };
+                 return newMetrics;
+               });
+            }
+          })
+          .catch(err => console.error("Tracking error:", err));
+
         // just take the 6 latest projects as featured
         mapped.sort((a: any, b: any) => b.id - a.id);
         setFeaturedProjects(mapped.slice(0, 6));
@@ -326,20 +553,32 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Metrics Strip */}
-      <section className="py-10 bg-[#1E3A8A]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-12 bg-[#1E3A8A] relative overflow-hidden">
+        {/* Subtle background pattern for metrics */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 left-0 w-64 h-64 bg-white rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+          <div className="absolute bottom-0 right-0 w-64 h-64 bg-[#14B8A6] rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
+        </div>
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {METRICS.map((m, i) => (
-              <div key={i} className="text-center">
-                <div className="flex justify-center mb-2 text-[#14B8A6]">{m.icon}</div>
+            {metricsData.map((m, i) => (
+              <div 
+                key={i} 
+                className="text-center group hover:-translate-y-1 transition-transform duration-300"
+                style={{ animation: `fade-in-up 0.6s ease-out ${i * 0.15}s both` }}
+              >
+                <div className="flex justify-center mb-3 text-[#14B8A6] group-hover:scale-110 group-hover:text-white transition-all duration-300">
+                  {m.icon}
+                </div>
                 <div
                   className="text-white"
-                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "32px", fontWeight: 800, lineHeight: 1 }}
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "36px", fontWeight: 800, lineHeight: 1.1 }}
                 >
-                  {m.value}
+                  <CountUpStat value={m.value} />
                 </div>
-                <div className="text-blue-200 text-sm font-medium mt-1">{m.label}</div>
-                <div className="text-blue-300/70 text-xs mt-0.5">{m.sub}</div>
+                <div className="text-blue-100 text-sm font-medium mt-2 tracking-wide uppercase">{m.label}</div>
+                <div className="text-blue-300/70 text-xs mt-1">{m.sub}</div>
               </div>
             ))}
           </div>
@@ -347,7 +586,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Categories */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-20 bg-gray-50 relative group/section">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <span className="inline-block px-3 py-1 rounded-full bg-[#14B8A6]/10 text-[#14B8A6] text-xs font-semibold uppercase tracking-wider mb-4">
@@ -365,9 +604,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 key={i}
                 onClick={() => onNavigate("explore", { category: cat.label })}
-                className={`flex flex-col items-center gap-3 p-6 rounded-2xl border bg-white hover:shadow-md transition-all hover:-translate-y-1 group`}
+                className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-gray-100 bg-white hover:shadow-lg hover:shadow-teal-500/10 hover:border-teal-100 transition-all duration-500 hover:-translate-y-1 group"
               >
-                <div className={`p-3 rounded-xl ${cat.color} border transition-transform group-hover:scale-110`}>
+                <div className={`p-3 rounded-xl ${cat.color} border transition-all duration-500 group-hover:scale-110 group-hover:-rotate-3`}>
                   {cat.icon}
                 </div>
                 <div>
@@ -381,7 +620,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Featured Projects */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-white relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-12">
             <div>
@@ -406,7 +645,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {loading ? (
-              <div className="col-span-3 text-center py-8 text-gray-500">Memuat inovasi unggulan...</div>
+              <div className="col-span-1 md:col-span-2 lg:col-span-3">
+                <CardSkeleton count={3} />
+              </div>
             ) : featuredProjects.length === 0 ? (
               <div className="col-span-3 text-center py-8 text-gray-500">Belum ada proyek yang tersedia.</div>
             ) : featuredProjects.map((project) => (
@@ -417,7 +658,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* VokaAI Feature */}
-      <section className="py-20 bg-gradient-to-br from-[#1E3A8A] to-[#1e40af] overflow-hidden relative">
+      <section className="py-20 bg-gradient-to-br from-[#1E3A8A] to-[#1e40af] overflow-hidden relative group/ai">
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#2563EB]/30 rounded-full blur-3xl" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#14B8A6]/20 rounded-full blur-3xl" />
 
@@ -536,67 +777,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         </div>
       </section>
 
-      {/* How it Works */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <span className="inline-block px-3 py-1 rounded-full bg-[#14B8A6]/10 text-[#14B8A6] text-xs font-semibold uppercase tracking-wider mb-4">
-              Cara Kerja
-            </span>
-            <h2
-              className="text-gray-900"
-              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700 }}
-            >
-              Mudah & Cepat untuk Semua Pihak
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                num: "01",
-                icon: <Search size={24} />,
-                title: "Cari atau Ceritakan Kebutuhan",
-                desc: "Gunakan searchbar atau VokaAI untuk mencari solusi. Ceritakan kebutuhan dalam bahasa sehari-hari.",
-                color: "text-blue-600 bg-blue-50",
-              },
-              {
-                num: "02",
-                icon: <Sparkles size={24} />,
-                title: "AI Merekomendasikan Solusi",
-                desc: "VokaAI mencari inovasi yang paling relevan dari database 3.800+ proyek mahasiswa seluruh Indonesia.",
-                color: "text-teal-600 bg-teal-50",
-              },
-              {
-                num: "03",
-                icon: <MessageSquare size={24} />,
-                title: "Hubungi & Kolaborasi",
-                desc: "Kirim pesan langsung ke Kaprodi yang bertanggung jawab untuk memulai proses kolaborasi.",
-                color: "text-purple-600 bg-purple-50",
-              },
-            ].map((step, i) => (
-              <div key={i} className="relative text-center group">
-                {i < 2 && (
-                  <div className="hidden md:block absolute top-12 left-[calc(50%+3rem)] right-0 h-0.5 bg-gradient-to-r from-gray-200 to-transparent" />
-                )}
-                <div className={`inline-flex p-4 rounded-2xl ${step.color} mb-4 group-hover:scale-110 transition-transform`}>
-                  {step.icon}
-                </div>
-                <div className="text-3xl font-black text-gray-100 mb-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                  {step.num}
-                </div>
-                <h3 className="text-gray-900 font-semibold mb-3" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                  {step.title}
-                </h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* How it Works Scroll Sequence */}
+      <HowItWorksScroll />
 
       {/* CTA Banner */}
-      <section className="py-16 bg-gradient-to-r from-[#14B8A6] to-[#0891b2]">
+      <section className="py-16 bg-gradient-to-r from-[#14B8A6] to-[#0891b2] relative">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2
             className="text-white mb-4"
@@ -625,55 +810,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-[#0F1729] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
-            <div className="col-span-2 md:col-span-1">
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] flex items-center justify-center">
-                  <span className="text-white text-xs font-bold">IF</span>
-                </div>
-                <div>
-                  <div className="text-white font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>InnoForge</div>
-                  <div className="text-[#14B8A6] text-xs font-semibold tracking-wider">PLATFORM INOVASI VOKASI</div>
-                </div>
-              </div>
-              <p className="text-gray-400 text-sm leading-relaxed">
-                Menghubungkan inovasi kampus vokasi dengan kebutuhan nyata bangsa Indonesia.
-              </p>
-            </div>
-            {[
-              { title: "Platform", links: ["Tentang Kami", "Cara Kerja", "Kebijakan Privasi", "Syarat & Ketentuan"] },
-              { title: "Eksplorasi", links: ["Semua Inovasi", "Kategori", "Politeknik", "TRL/PML Guide"] },
-              { title: "Ekosistem", links: ["Daftarkan Kampus", "Partnership", "API Docs", "Kontak"] },
-            ].map((col) => (
-              <div key={col.title}>
-                <div className="text-white font-semibold mb-4 text-sm" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                  {col.title}
-                </div>
-                <div className="space-y-2.5">
-                  {col.links.map((link) => (
-                    <div key={link} className="text-gray-400 text-sm hover:text-white cursor-pointer transition-colors">
-                      {link}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="text-gray-500 text-sm">
-              © 2024 InnoForge. Dipersembahkan untuk kemajuan vokasi nasional.
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-gray-500 text-xs">Didukung oleh</span>
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400 text-xs font-medium">Kemendikbudristek</span>
-              <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400 text-xs font-medium">Dirjen Vokasi</span>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

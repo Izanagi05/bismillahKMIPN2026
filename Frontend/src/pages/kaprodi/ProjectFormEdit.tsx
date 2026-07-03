@@ -35,6 +35,9 @@ export function ProjectFormEdit({ onNavigate, project }: ProjectFormProps) {
     docLink: project?.dokumentasi_url || project?.docLink || "",
     prototypeLink: project?.repository_url || project?.prototypeLink || "",
     imageUrl: project?.thumbnail_url || project?.image || "",
+    contactEmail: project?.contact_email || project?.contactEmail || "",
+    contactPhone: project?.contact_phone || project?.contactPhone || "",
+    location: project?.lokasi_riset || project?.location || "",
   });
 
   useEffect(() => {
@@ -90,6 +93,9 @@ export function ProjectFormEdit({ onNavigate, project }: ProjectFormProps) {
         demo_url: form.demoUrl || null,
         dokumentasi_url: form.docLink || null,
         repository_url: form.prototypeLink || null,
+        contactEmail: form.contactEmail || null,
+        contactPhone: form.contactPhone || null,
+        location: form.location || null,
         is_published: publish
       };
 

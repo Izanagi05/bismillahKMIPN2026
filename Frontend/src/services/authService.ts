@@ -42,6 +42,10 @@ export const authService = {
   isAuthenticated(): boolean {
     return !!localStorage.getItem(AUTH_TOKEN_KEY);
   },
+  
+  updateUser(user: User): void {
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  },
 };
 
 export default authService;

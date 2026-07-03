@@ -45,7 +45,7 @@ export function Login({ onNavigate, onLoginSuccess }: LoginProps) {
 
   return (
     <div className="min-h-screen bg-[#0B132B] flex items-center justify-center p-6 relative overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
-      
+
       {/* Decorative Gradients for background */}
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
         <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[60%] rounded-full bg-[#2563EB] mix-blend-screen filter blur-[120px] opacity-30 animate-pulse" />
@@ -53,18 +53,18 @@ export function Login({ onNavigate, onLoginSuccess }: LoginProps) {
       </div>
 
       <div className="w-full max-w-[420px] relative z-10">
-        
+
         {/* Back to Public link */}
-        <button 
+        {/* <button 
           onClick={() => onNavigate("landing")} 
           className="absolute -top-12 left-0 text-xs font-semibold text-blue-200 hover:text-white transition-colors flex items-center gap-1"
         >
           &larr; Kembali ke Publik
-        </button>
+        </button> */}
 
         {/* The Card */}
         <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 sm:p-10 border border-white/20">
-          
+
           <div className="flex flex-col items-center text-center mb-8">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] flex items-center justify-center shadow-lg shadow-blue-500/20 mb-4">
               <span className="text-white text-xl font-bold">IF</span>
@@ -73,7 +73,7 @@ export function Login({ onNavigate, onLoginSuccess }: LoginProps) {
               InnoForge Login
             </h1>
             <p className="text-gray-500 text-sm mt-1.5 leading-relaxed">
-              Masuk untuk mengelola inovasi dan<br/> kolaborasi vokasi.
+              Masuk untuk mengelola inovasi dan<br /> kolaborasi vokasi.
             </p>
           </div>
 

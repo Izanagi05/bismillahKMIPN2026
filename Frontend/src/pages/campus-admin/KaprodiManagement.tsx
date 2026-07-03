@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
 import apiClient from "../../services/api/client";
+import { TableSkeleton } from "../../components/ui/LoadingComponents";
 
 interface KaprodiManagementProps {
   onNavigate: (page: string, data?: any) => void;
@@ -83,9 +84,8 @@ export function KaprodiManagement({ onNavigate }: KaprodiManagementProps) {
                   <tbody className="divide-y divide-gray-50">
                     {loading ? (
                       <tr>
-                        <td colSpan={4} className="py-12 text-center text-gray-400">
-                          <Loader2 size={24} className="animate-spin mx-auto mb-2" />
-                          Memuat data...
+                        <td colSpan={4} className="p-0">
+                          <div className="p-4"><TableSkeleton rows={4} cols={4} /></div>
                         </td>
                       </tr>
                     ) : filteredList.map((kaprodi) => (

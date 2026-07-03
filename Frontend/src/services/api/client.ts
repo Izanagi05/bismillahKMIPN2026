@@ -1,4 +1,19 @@
+import NProgress from 'nprogress';
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api';
+
+// Track in-flight requests for NProgress
+let activeRequests = 0;
+
+function startLoading() {
+  if (activeRequests === 0) NProgress.start();
+  activeRequests++;
+}
+
+function stopLoading() {
+  activeRequests = Math.max(0, activeRequests - 1);
+  if (activeRequests === 0) NProgress.done();
+}
 
 // ─── Request helper ─────────────────────────────────────────────────────────
 interface RequestOptions {
@@ -12,6 +27,7 @@ interface RequestOptions {
  * - Injects JWT token from localStorage
  * - Normalizes response: returns `.data` if wrapped, else raw JSON
  * - Throws on non-2xx responses with parsed error message
+ * - Automatically triggers NProgress for all requests
  */
 async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
   const token = localStorage.getItem('auth_token');
@@ -26,33 +42,38 @@ async function request<T = unknown>(path: string, options: RequestOptions = {}):
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
-
-  // Parse JSON
-  let json: any;
+  startLoading();
   try {
-    json = await res.json();
-  } catch {
-    throw new Error(`HTTP ${res.status}: Response bukan JSON`);
-  }
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
 
-  // Handle non-2xx
-  if (!res.ok) {
-    const msg =
-      json?.message || json?.error || `HTTP ${res.status}`;
-    throw new Error(msg);
-  }
+    // Parse JSON
+    let json: any;
+    try {
+      json = await res.json();
+    } catch {
+      throw new Error(`HTTP ${res.status}: Response bukan JSON`);
+    }
 
-  // Normalize: if wrapped in { status, data }, return .data; else return raw
-  if (json && typeof json === 'object' && 'status' in json && 'data' in json) {
-    return json.data as T;
-  }
+    // Handle non-2xx
+    if (!res.ok) {
+      const msg =
+        json?.message || json?.error || `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
 
-  return json as T;
+    // Normalize: if wrapped in { status, data }, return .data; else return raw
+    if (json && typeof json === 'object' && 'status' in json && 'data' in json) {
+      return json.data as T;
+    }
+
+    return json as T;
+  } finally {
+    stopLoading();
+  }
 }
 
 // ─── HTTP methods ────────────────────────────────────────────────────────────

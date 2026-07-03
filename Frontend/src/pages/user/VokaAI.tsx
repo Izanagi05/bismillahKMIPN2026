@@ -113,22 +113,119 @@ export function VokaAI({ onNavigate }: VokaAIProps) {
     "Sistem monitoring lingkungan",
   ];
 
+  // Rotating tooltip messages
+  const TOOLTIP_MESSAGES = [
+    { emoji: "🔍", text: "Proyek yang kamu cari gak ada? Chat aku aja!" },
+    { emoji: "🚀", text: "Temukan inovasi mahasiswa terbaik, gratis!" },
+    { emoji: "🏫", text: "Aku bisa hubungin kamu ke kampus yang relevan" },
+    { emoji: "💡", text: "Punya kebutuhan bisnis? Aku punya solusinya!" },
+    { emoji: "✨", text: "3.800+ inovasi vokasi siap dieksplor bareng!" },
+  ];
+  const [tooltipIndex, setTooltipIndex] = useState(0);
+  const [tooltipVisible, setTooltipVisible] = useState(false);
+  const [tooltipFade, setTooltipFade] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) return;
+    // Show tooltip after 2s initial delay
+    const showTimer = setTimeout(() => setTooltipVisible(true), 2000);
+    return () => clearTimeout(showTimer);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!tooltipVisible || isOpen) return;
+    // Cycle messages every 4s
+    const cycleTimer = setInterval(() => {
+      setTooltipFade(false);
+      setTimeout(() => {
+        setTooltipIndex((i) => (i + 1) % TOOLTIP_MESSAGES.length);
+        setTooltipFade(true);
+      }, 300);
+    }, 4000);
+    return () => clearInterval(cycleTimer);
+  }, [tooltipVisible, isOpen]);
+
   return (
     <>
       {/* Floating Button */}
       {!isOpen && (
-        <button
-          onClick={() => { setIsOpen(true); setHasNotif(false); }}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0d9488] text-white shadow-xl shadow-teal-500/30 hover:shadow-2xl hover:shadow-teal-500/40 hover:scale-110 transition-all flex items-center justify-center"
-        >
-          <Sparkles size={22} />
-          {hasNotif && (
-            <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-              <span className="text-white text-[8px] font-bold">1</span>
+        <div className="fixed bottom-6 right-6 z-50 flex items-end gap-3">
+
+          {/* Tooltip Bubble */}
+          {tooltipVisible && (
+            <div
+              className="relative mb-1"
+              style={{
+                opacity: tooltipFade ? 1 : 0,
+                transform: tooltipFade ? "translateY(0) scale(1)" : "translateY(4px) scale(0.97)",
+                transition: "opacity 0.3s ease, transform 0.3s ease",
+              }}
+            >
+              <div className="bg-white rounded-2xl shadow-xl border border-gray-100 px-4 py-3 max-w-[220px] relative">
+                {/* Close button */}
+                <button
+                  onClick={(e) => { e.stopPropagation(); setTooltipVisible(false); }}
+                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                >
+                  <X size={10} className="text-gray-500" />
+                </button>
+
+                {/* Gradient top bar */}
+                <div className="w-6 h-0.5 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#2563EB] mb-2" />
+
+                <p className="text-[12px] font-medium text-gray-700 leading-snug" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                  <span className="mr-1">{TOOLTIP_MESSAGES[tooltipIndex].emoji}</span>
+                  {TOOLTIP_MESSAGES[tooltipIndex].text}
+                </p>
+                <button
+                  onClick={() => { setIsOpen(true); setHasNotif(false); setTooltipVisible(false); }}
+                  className="mt-2.5 w-full py-1.5 rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white text-[11px] font-semibold flex items-center justify-center gap-1 hover:opacity-90 transition-opacity"
+                >
+                  Chat sekarang <ChevronRight size={11} />
+                </button>
+
+                {/* Progress bar */}
+                <div className="mt-2 w-full h-0.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#14B8A6] to-[#2563EB] rounded-full"
+                    style={{ animation: "ai-tooltip-progress 4s linear infinite" }}
+                  />
+                </div>
+
+                {/* Tail pointing right */}
+                <div className="absolute right-[-7px] bottom-5 w-3 h-3 bg-white border-r border-t border-gray-100 rotate-45" />
+              </div>
             </div>
           )}
-        </button>
+
+          {/* Main Button */}
+          <div className="relative">
+            {/* Outer pulse ring */}
+            <div className="absolute inset-0 rounded-full bg-[#14B8A6]/30 animate-ping" />
+            {/* Inner glow ring */}
+            <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-[#14B8A6]/20 to-[#2563EB]/20 animate-pulse" />
+
+            <button
+              onClick={() => { setIsOpen(true); setHasNotif(false); setTooltipVisible(false); }}
+              className="relative w-14 h-14 rounded-full bg-gradient-to-r from-[#14B8A6] to-[#0d9488] text-white shadow-xl shadow-teal-500/40 hover:shadow-2xl hover:shadow-teal-500/50 hover:scale-110 transition-all duration-200 flex items-center justify-center"
+            >
+              <Sparkles size={22} />
+              {hasNotif && (
+                <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
+                  <span className="text-white text-[8px] font-bold">1</span>
+                </div>
+              )}
+            </button>
+          </div>
+        </div>
       )}
+
+      <style>{`
+        @keyframes ai-tooltip-progress {
+          from { width: 0%; }
+          to { width: 100%; }
+        }
+      `}</style>
 
       {/* Chat Window */}
       {isOpen && (

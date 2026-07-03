@@ -54,7 +54,11 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
           mlInfo: data.ml_spec,
           awards: data.awards,
           members: data.members || [],
-          supervisors: data.supervisors || []
+          supervisors: data.supervisors || [],
+          kaprodi: data.kaprodi || null,
+          contactEmail: data.contact_email,
+          contactPhone: data.contact_phone,
+          location: data.lokasi_riset,
         });
 
         if (data.kategori_id) {
@@ -71,6 +75,18 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
              }));
            setRelatedProjects(related);
         }
+        
+        // Track project view
+        const sessionToken = sessionStorage.getItem('vokahub_session_token') || Math.random().toString(36).substring(2);
+        sessionStorage.setItem('vokahub_session_token', sessionToken);
+        
+        apiClient.post(`/tracking/project/${id}`, { session_token: sessionToken })
+          .then((res: any) => {
+            if (res.data && res.data.jumlah_dilihat) {
+              setP((prev: any) => ({ ...prev, views: res.data.jumlah_dilihat }));
+            }
+          })
+          .catch(err => console.error("Project tracking error:", err));
 
       } catch (err) {
         console.error(err);
@@ -157,7 +173,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
           </button>
 
           <div className="grid lg:grid-cols-3 gap-8 items-start">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 min-w-0">
               <div className="flex flex-wrap gap-2 mb-4">
                 <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white text-xs font-medium">{p.category}</span>
                 {p.tags?.map((tag: string) => (
@@ -165,13 +181,13 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                 ))}
               </div>
               <h1
-                className="text-white mb-2"
+                className="text-white mb-2 break-words"
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: "clamp(24px, 3vw, 40px)", fontWeight: 700, lineHeight: 1.2 }}
               >
                 {p.title}
               </h1>
               {p.subtitle && (
-                <div className="text-blue-100 text-lg mb-4 font-medium">{p.subtitle}</div>
+                <div className="text-blue-100 text-lg mb-4 font-medium break-words">{p.subtitle}</div>
               )}
 
               <div className="flex flex-wrap gap-5">
@@ -190,8 +206,16 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/20 overflow-hidden shadow-2xl h-64 lg:h-auto relative group">
-              <img src={p.image} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="rounded-2xl border border-white/20 overflow-hidden shadow-2xl h-64 w-full relative bg-[#0b1329] flex items-center justify-center group">
+              <div 
+                className="absolute inset-0 bg-cover bg-center blur-md opacity-30" 
+                style={{ backgroundImage: `url(${p.image})` }}
+              />
+              <img 
+                src={p.image} 
+                alt={p.title} 
+                className="max-w-full max-h-full object-contain relative z-10 transition-transform duration-700 group-hover:scale-105" 
+              />
             </div>
           </div>
         </div>
@@ -243,7 +267,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
             {activeTab === "overview" && (
               <div className="bg-white rounded-2xl border border-gray-100 p-6">
                 <h3 className="font-semibold text-gray-900 mb-4" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Deskripsi Proyek</h3>
-                <p className="text-gray-600 text-sm leading-relaxed mb-6">
+                <p className="text-gray-600 text-sm leading-relaxed mb-6 break-words">
                   {p.desc}
                 </p>
               </div>
@@ -255,11 +279,11 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                 <div className="space-y-4">
                   <div>
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Hardware</div>
-                    <p className="text-sm text-gray-600">{p.hardware || "Tidak ada data"}</p>
+                    <p className="text-sm text-gray-600 break-words">{p.hardware || "Tidak ada data"}</p>
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Software</div>
-                    <p className="text-sm text-gray-600">{p.software || "Tidak ada data"}</p>
+                    <p className="text-sm text-gray-600 break-words">{p.software || "Tidak ada data"}</p>
                   </div>
                 </div>
               </div>
@@ -274,12 +298,12 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                       <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] flex items-center justify-center text-white text-sm font-semibold shrink-0">
                         {member.nama ? member.nama.substring(0, 2).toUpperCase() : "M"}
                       </div>
-                      <div className="flex-1">
-                        <div className="text-sm font-semibold text-gray-900">{member.nama}</div>
-                        <div className="text-xs text-gray-500">{member.peran || 'Anggota Tim'}</div>
-                        <div className="text-xs text-gray-400 mt-0.5">{member.tanggung_jawab || ''}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-gray-900 break-words">{member.nama}</div>
+                        <div className="text-xs text-gray-500 break-words">{member.peran || 'Anggota Tim'}</div>
+                        <div className="text-xs text-gray-400 mt-0.5 break-words">{member.tanggung_jawab || ''}</div>
                       </div>
-                      <User size={16} className="text-gray-300" />
+                      <User size={16} className="text-gray-300 shrink-0" />
                     </div>
                   ))}
                   {(!p.members || p.members.length === 0) && (
@@ -295,15 +319,56 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                         <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#14B8A6] to-[#0d9488] flex items-center justify-center text-white text-sm font-semibold shrink-0">
                           {spv.nama_dosen ? spv.nama_dosen.substring(0, 2).toUpperCase() : "DR"}
                         </div>
-                        <div>
-                          <div className="text-sm font-semibold text-gray-900">{spv.nama_dosen}</div>
-                          <div className="text-xs text-gray-500">{spv.spesialisasi || 'Dosen Pembimbing'}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold text-gray-900 break-words">{spv.nama_dosen}</div>
+                          <div className="text-xs text-gray-500 break-words">{spv.spesialisasi || 'Dosen Pembimbing'}</div>
                         </div>
                       </div>
                     ))}
                     {(!p.supervisors || p.supervisors.length === 0) && (
                       <div className="text-sm text-gray-500 italic">Belum ada data pembimbing.</div>
                     )}
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-5 border-t border-gray-100">
+                  <div className="text-sm font-semibold text-gray-900 mb-3">Kontak & Lokasi Riset Resmi</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
+                        <Mail size={16} className="text-[#2563EB]" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Email Resmi</div>
+                        <div className="text-xs font-medium text-gray-700 truncate" title={p.contactEmail || "-"}>
+                          {p.contactEmail || "-"}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
+                        <Phone size={16} className="text-green-600" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">WhatsApp</div>
+                        <div className="text-xs font-medium text-gray-700 truncate" title={p.contactPhone || "-"}>
+                          {p.contactPhone || "-"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center shrink-0">
+                        <MapPin size={16} className="text-orange-600" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Lokasi Riset</div>
+                        <div className="text-xs font-medium text-gray-700 truncate" title={p.location || "-"}>
+                          {p.location || "-"}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -322,7 +387,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                   </div>
                   <div>
                     <div className="text-xs text-gray-400">Kaprodi</div>
-                    <div className="text-sm font-medium text-gray-800">Prof. Dr. Hendra Wijaya</div>
+                    <div className="text-sm font-medium text-gray-800">{p.kaprodi?.nama || "Kaprodi Vokasi"}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -331,7 +396,9 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                   </div>
                   <div>
                     <div className="text-xs text-gray-400">Email</div>
-                    <div className="text-sm text-gray-700">kaprodi.te@polban.ac.id</div>
+                    <div className="text-sm text-gray-700 truncate max-w-[180px]" title={p.kaprodi?.email || "kontak@vokahub.go.id"}>
+                      {p.kaprodi?.email || "kontak@vokahub.go.id"}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -340,7 +407,9 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                   </div>
                   <div>
                     <div className="text-xs text-gray-400">WhatsApp</div>
-                    <div className="text-sm text-gray-700">+62 812-XXXX-XXXX</div>
+                    <div className="text-sm text-gray-700" title={p.kaprodi?.no_telp || "-"}>
+                      {p.kaprodi?.no_telp || "-"}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -348,8 +417,10 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
                     <MapPin size={16} className="text-orange-600" />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-400">Lokasi</div>
-                    <div className="text-sm text-gray-700">Bandung, Jawa Barat</div>
+                    <div className="text-xs text-gray-400">Institusi</div>
+                    <div className="text-sm text-gray-700 truncate max-w-[180px]" title={p.campus}>
+                      {p.campus}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -409,7 +480,7 @@ export function ProjectDetail({ onNavigate, project }: ProjectDetailProps) {
       {/* Contact Modal */}
       {showContactModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
             {submitted ? (
               <div className="p-10 text-center">
                 <div className="w-16 h-16 rounded-full bg-[#14B8A6]/10 flex items-center justify-center mx-auto mb-4">
