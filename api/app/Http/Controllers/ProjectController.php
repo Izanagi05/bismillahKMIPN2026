@@ -21,6 +21,7 @@ class ProjectController extends Controller
         'query' => 'required|string|min:2|max:255',
         'top_k' => 'nullable|integer|min:1|max:100',
         'kategori_id' => 'nullable|integer|exists:kategoris,kategori_id',
+        'politeknik_id' => 'nullable|integer|exists:politekniks,politeknik_id',
     ]);
         $payload = [
             'query' => $validated['query'],
@@ -28,6 +29,9 @@ class ProjectController extends Controller
         ];
         if (isset($validated['kategori_id'])) {
             $payload['kategori_id'] = $validated['kategori_id'];
+        }
+        if (isset($validated['politeknik_id'])) {
+            $payload['politeknik_id'] = $validated['politeknik_id'];
         }
 
        $response = Http::timeout(60)
@@ -88,10 +92,14 @@ class ProjectController extends Controller
                         $project->repository_url,
                     'score' =>
                         $scoreMap[$project->project_id]['score'] ?? 0,
+                    'kategori_id' =>
+                        $project->kategori?->kategori_id,
                     'kategori' =>
                         $project->kategori?->nama,
                     'prodi' =>
                         $project->politeknikProdi?->prodi?->nama,
+                    'politeknik_id' =>
+                        $project->politeknikProdi?->politeknik?->politeknik_id,
                     'politeknik' =>
                         $project->politeknikProdi?->politeknik?->nama,
                 ];
@@ -123,7 +131,7 @@ class ProjectController extends Controller
     public function index(Request $request)
     {
         // Public endpoint: return all published projects
-        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi', 'kaprodi'])
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
             ->where('is_published', true);
         return $query->take(80)->get();
     }
@@ -138,7 +146,7 @@ class ProjectController extends Controller
             ->where('prodi_id', $user->politeknik_prodi_id)
             ->first();
         // dd($politeknikProdi->politeknik_prodi_id);
-        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi', 'kaprodi'])
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
             ->where('politeknik_prodi_id', $politeknikProdi->politeknik_prodi_id);
 
         return $query->get();

@@ -48,9 +48,10 @@ def search(
     request: SearchRequest
 ):
     result = semantic_search(
-        query=request.query,
+       query=request.query,
         top_k=request.top_k,
-        kategori_id=request.kategori_id
+        kategori_id=request.kategori_id,
+        politeknik_id=request.politeknik_id
     )
 
     return result

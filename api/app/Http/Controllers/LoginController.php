@@ -26,6 +26,7 @@ class LoginController extends Controller
         'politeknik_id'       => $user->politeknik_id,
         'politeknik_prodi_id' => $user->politeknik_prodi_id,
         'politeknik_name'     => $user->politeknik->nama ?? '',
+        'prodi_id'          => $user->politeknikProdi->prodi->prodi_id ?? '',
         'prodi_name'          => $user->politeknikProdi->prodi->nama ?? '',
         'nama'                => $user->nama,
         'email'               => $user->email,

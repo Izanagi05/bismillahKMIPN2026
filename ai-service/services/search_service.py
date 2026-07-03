@@ -131,7 +131,19 @@
 #         "results":
 #             winner["results"]
 #     }
+# CREATE INDEX idx_projects_kategori
+# ON projects(kategori_id);
 
+# CREATE INDEX idx_projects_politeknik_prodis
+# ON projects(politeknik_prodi_id);
+
+# CREATE INDEX idx_politeknik_prodi_politeknik
+# ON politeknik_prodis(politeknik_id);
+
+# ALTER TABLE project_embeddings
+# ALTER COLUMN embedding
+# TYPE vector(768)
+# USING embedding::vector;
 from typing import Optional
 from core.embedding_model import (
     generate_embedding
@@ -153,7 +165,8 @@ from core.evaluator import (
 def run_search(
     query,
     top_k=5,
-    kategori_id: Optional[int] = None
+    kategori_id: Optional[int] = None,
+    politeknik_id: Optional[int] = None
 ):
     query_embedding = (
         generate_embedding(query)
@@ -162,7 +175,8 @@ def run_search(
     return search_by_vector(
         query_embedding,
         top_k,
-        kategori_id=kategori_id
+        kategori_id=kategori_id,
+        politeknik_id=politeknik_id
     )
 
 
@@ -170,6 +184,7 @@ def semantic_search(
       query: str,
     top_k: int = 5,
     kategori_id: Optional[int] = None,
+    politeknik_id: Optional[int] = None,
     total_rewrites: int = 4
 ):
 
@@ -189,7 +204,8 @@ def semantic_search(
         results = run_search(
             rewrite,
             top_k,
-            kategori_id=kategori_id
+            kategori_id=kategori_id,
+            politeknik_id=politeknik_id
         )
 
         overall_score = (

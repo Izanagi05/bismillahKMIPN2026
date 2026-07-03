@@ -380,7 +380,7 @@ useEffect(() => {
       </AuthProvider>
       {/* VokaAI Floating Chat — only on public pages */}
       {showPublicNav && (
-        <VokaAI onNavigate={navigate} />
+        <VokaAI onNavigate={navigate}  showActionButtons={true}/>
       )}
 
       {/* Footer — only on public pages */}

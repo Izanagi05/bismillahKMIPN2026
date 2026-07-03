@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Mail\InquiryReplyMail;
+use App\Models\PoliteknikProdi;
 use App\Models\ProjectInquiry;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Nette\Schema\ValidationException;
 
@@ -17,10 +19,12 @@ class ProjectInquiryController extends Controller
         if (!$user) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-
+ $politeknikProdi = PoliteknikProdi::where('politeknik_id', $user->politeknik_id)
+            ->where('prodi_id', $user->politeknik_prodi_id)
+            ->first();
         $data = ProjectInquiry::with('project')
-            ->whereHas('project', function ($query) use ($user) {
-                $query->where('politeknik_prodi_id', $user->politeknik_prodi_id);
+            ->whereHas('project', function ($query) use ($politeknikProdi) {
+                $query->where('politeknik_prodi_id', $politeknikProdi->politeknik_prodi_id);
             })
             ->orderBy('inquiry_id', 'desc')
             ->get();
@@ -113,12 +117,12 @@ Tim InnoForge
                         $message
                     )
                 );
-
+ $user = auth('api')->user();
             $inquiry->update([
                 'status' => 'replied',
                 'reply_message' => $message,
                 'replied_at' => now(),
-                'replied_by' => auth('api')->id(),
+                'replied_by' => $user ? $user->id : null,
             ]);
 
             return response()->json([

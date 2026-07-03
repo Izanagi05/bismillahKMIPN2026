@@ -77,6 +77,6 @@ class User extends Authenticatable implements JWTSubject
 
     public function politeknikProdi()
     {
-        return $this->belongsTo(PoliteknikProdi::class, 'politeknik_prodi_id', 'politeknik_prodi_id');
+        return $this->belongsTo(PoliteknikProdi::class, 'politeknik_prodi_id', 'prodi_id');
     }
 }

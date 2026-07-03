@@ -190,6 +190,7 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
           },
           body: JSON.stringify({
             inquiry_id: selectedInquiry.id,

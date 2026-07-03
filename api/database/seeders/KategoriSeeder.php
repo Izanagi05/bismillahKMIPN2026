@@ -13,24 +13,34 @@ class KategoriSeeder extends Seeder
      */
     public function run(): void
     {
-          $categories = [
-            'AgriTech',
-            'Teknologi Bisnis',
-            'Manufaktur',
-            'Kesehatan',
-            'Lingkungan',
-            'Energi Terbarukan',
-            'Teknologi Pertanian',
-            'Teknologi Budaya',
+        $categories = [
+
+            1 => 'Teknologi Bisnis',
+            2 => 'Kesehatan',
+            3 => 'Lingkungan',
+            4 => 'Energi Terbarukan',
+            5 => 'Pertanian & AgriTech',
+            6 => 'Manufaktur & Industri',
+            7 => 'Budaya & Pariwisata',
+            8 => 'Pendidikan',
+            9 => 'Smart City & Government',
+            10 => 'Transportasi & Logistik',
+            11 => 'IoT & Embedded System',
+            12 => 'Keamanan & Keselamatan',
+            13 => 'UMKM & Ekonomi Kreatif',
+            14 => 'Sosial & Pemberdayaan Masyarakat',
         ];
 
-        foreach ($categories as $index => $category) {
+        foreach ($categories as $id => $name) {
+
             DB::table('kategoris')->updateOrInsert(
-                ['kategori_id' => $index + 1],
                 [
-                    'nama' => $category,
-                    'updated_at' => now(),
-                    'created_at' => now()
+                    'kategori_id' => $id
+                ],
+                [
+                    'nama' => $name,
+                    'created_at' => now(),
+                    'updated_at' => now()
                 ]
             );
         }

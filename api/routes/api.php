@@ -71,7 +71,17 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::put('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
+
+
+    Route::get('/project-inquiries/', [ProjectInquiryController::class, 'index']);
+    Route::get('/project-inquiries/{id}', [ProjectInquiryController::class, 'show']);
+
+    Route::post('/project-inquiries/reply', [ProjectInquiryController::class, 'reply']);
+    Route::put('/project-inquiries/update/{id}', [ProjectInquiryController::class, 'update']);
+    Route::delete('/project-inquiries/delete/{id}', [ProjectInquiryController::class, 'destroy']);
+
     });
+    Route::post('/project-inquiries/create', [ProjectInquiryController::class, 'store']);
     Route::post('/searchSemantic', [ProjectController::class, 'searchSemantic']);
 
 Route::get('/politeknik', [PoliteknikController::class, 'index']);
@@ -132,18 +142,6 @@ Route::prefix('project-supervisors')->group(function () {
 
 });
 
-
-Route::prefix('project-inquiries')->group(function () {
-
-    Route::get('/', [ProjectInquiryController::class, 'index']);
-    Route::get('/{id}', [ProjectInquiryController::class, 'show']);
-
-    Route::post('/create', [ProjectInquiryController::class, 'store']);
-    Route::post('/reply/', [ProjectInquiryController::class, 'reply']);
-    Route::post('/update/{id}', [ProjectInquiryController::class, 'update']);
-    Route::post('/delete/{id}', [ProjectInquiryController::class, 'destroy']);
-
-});
 
 
 Route::prefix('project-bookmarks')->group(function () {

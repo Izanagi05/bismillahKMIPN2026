@@ -15,7 +15,7 @@ class ProjectSeeder extends Seeder
      */
     public function run(): void
     {
-      $file = database_path('seeders/data/dataprojectdummy.csv');
+      $file = database_path('seeders/data/datadummylabeledpart.csv');
 
         if (!file_exists($file)) {
             $this->command->error("File CSV tidak ditemukan");
@@ -47,11 +47,18 @@ class ProjectSeeder extends Seeder
             if (!$politeknikProdi) {
                 continue;
             }
+$kategoriId = (int) $data['kategori_id'];
 
+if (
+    $kategoriId < 1 ||
+    $kategoriId > 14
+) {
+    continue;
+}
             Project::create([
                 'politeknik_prodi_id' => $politeknikProdi->politeknik_prodi_id,
 
-                'kategori_id' => 1,
+                'kategori_id' => $kategoriId,
 
                 'judul' => $data['judul'],
 
