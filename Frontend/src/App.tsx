@@ -3,6 +3,9 @@ import Lenis from "lenis";
 import { authService } from "./services/authService";
 import { getRolePage } from "./types/user";
 import { Navbar } from "./components/layout/Navbar";
+import { Footer } from "./components/layout/Footer";
+import { NProgressConfig } from "./components/ui/NProgressConfig";
+import NProgress from "nprogress";
 import { Login } from "./pages/auth/Login";
 import { LandingPage } from "./pages/user/LandingPage";
 import { ProjectExplore } from "./pages/user/ProjectExplore";
@@ -216,7 +219,11 @@ useEffect(() => {
       window.history.pushState(null, "", path);
     }
 
+    NProgress.start();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => {
+      NProgress.done();
+    }, 150);
   };
 
   const isDashboard = DASHBOARD_PAGES.includes(currentPage);
@@ -228,6 +235,9 @@ useEffect(() => {
       className="min-h-screen"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
+      {/* Global NProgress configuration (runs once) */}
+      <NProgressConfig />
+
       {/* Navbar for public pages */}
       {showPublicNav && (
         <Navbar currentPage={currentPage} onNavigate={navigate} isDark={isDark} onToggleDark={toggleDark} />
@@ -371,6 +381,11 @@ useEffect(() => {
       {/* VokaAI Floating Chat — only on public pages */}
       {showPublicNav && (
         <VokaAI onNavigate={navigate} />
+      )}
+
+      {/* Footer — only on public pages */}
+      {showPublicNav && (
+        <Footer onNavigate={navigate} />
       )}
     </div>
   );

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
 import apiClient from "../../services/api/client";
+import { TableSkeleton } from "../../components/ui/LoadingComponents";
 
 interface ProjectManagementProps {
   onNavigate: (page: string, data?: any) => void;
@@ -216,7 +217,11 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
                 </span>
               </div>
 
-              {filteredProjects.length === 0 ? (
+              {loading ? (
+                <div className="p-4">
+                  <TableSkeleton rows={5} cols={4} />
+                </div>
+              ) : filteredProjects.length === 0 ? (
                 <div className="py-16 text-center">
                   <BookOpen size={36} className="text-gray-200 mx-auto mb-3" />
                   <p className="text-sm text-gray-400">
@@ -322,7 +327,7 @@ export function ProjectManagement({ onNavigate }: ProjectManagementProps) {
       {/* ── Delete Confirm Modal ── */}
       {deleteConfirm !== null && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
+          <div className="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6 text-center">
             <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
               <Trash2 size={22} className="text-red-500" />
             </div>

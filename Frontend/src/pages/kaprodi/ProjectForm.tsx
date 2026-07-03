@@ -88,6 +88,9 @@ export function ProjectForm({ onNavigate }: ProjectFormProps) {
         demo_url: form.demoUrl || null,
         dokumentasi_url: form.docLink || null,
         repository_url: form.prototypeLink || null,
+        contactEmail: form.contactEmail || null,
+        contactPhone: form.contactPhone || null,
+        location: form.location || null,
         is_published: publish
       };
 

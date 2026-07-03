@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { CardComponent } from "../../components/user/CardComponent";
 import apiClient from "../../services/api/client";
+import { CardSkeleton } from "../../components/ui/LoadingComponents";
 
 interface ProjectExploreProps {
   onNavigate: (page: string, data?: any) => void;
@@ -40,9 +41,15 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
   const [showAiPanel, setShowAiPanel] = useState(!!initialQuery);
   
   const [dynamicCampuses, setDynamicCampuses] = useState<string[]>(["Semua"]);
+  const [campusSearch, setCampusSearch] = useState("");
   const [dynamicCategories, setDynamicCategories] = useState<string[]>(["Semua"]);
   const [allProjects, setAllProjects] = useState<any[]>(INITIAL_PROJECTS);
   const [dataLoading, setDataLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, selectedCampus]);
 
   useEffect(() => {
     Promise.all([
@@ -97,6 +104,16 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
     if (sortBy === "views") return b.views - a.views;
     return 0;
   });
+
+  const filteredCampuses = dynamicCampuses.filter(c => 
+    c.toLowerCase().includes(campusSearch.toLowerCase()) || c === "Semua"
+  );
+
+  const PROJECTS_PER_PAGE = 6;
+  const totalPages = Math.ceil(sortedProjects.length / PROJECTS_PER_PAGE);
+  const indexOfLastProject = currentPage * PROJECTS_PER_PAGE;
+  const indexOfFirstProject = indexOfLastProject - PROJECTS_PER_PAGE;
+  const currentProjects = sortedProjects.slice(indexOfFirstProject, indexOfLastProject);
 
   const handleAiSearch = () => {
     if (!aiQuery.trim()) return;
@@ -234,7 +251,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
               {/* Category Filter */}
               <div className="mb-5">
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Kategori</div>
-                <div className="space-y-1">
+                <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
                   {dynamicCategories.map(cat => (
                     <button
                       key={cat}
@@ -254,8 +271,20 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
               {/* Campus Filter */}
               <div>
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Politeknik</div>
-                <div className="space-y-1">
-                  {dynamicCampuses.map((c) => (
+                
+                <div className="mb-2.5 relative">
+                  <Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari politeknik..."
+                    value={campusSearch}
+                    onChange={(e) => setCampusSearch(e.target.value)}
+                    className="w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#2563EB] transition-colors bg-gray-50/50"
+                  />
+                </div>
+
+                <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+                  {filteredCampuses.map((c) => (
                     <button
                       key={c}
                       onClick={() => setSelectedCampus(c)}
@@ -268,6 +297,9 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                       <span className="truncate block">{c}</span>
                     </button>
                   ))}
+                  {filteredCampuses.length === 0 && (
+                    <div className="text-xs text-gray-400 text-center py-4">Politeknik tidak ditemukan</div>
+                  )}
                 </div>
               </div>
             </div>
@@ -340,7 +372,7 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
 
             {/* Projects Grid/List */}
             {dataLoading ? (
-              <div className="text-center py-20 text-gray-500">Memuat inovasi...</div>
+              <CardSkeleton count={9} />
             ) : sortedProjects.length === 0 ? (
               <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-200">
                 <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
@@ -357,15 +389,52 @@ export function ProjectExplore({ onNavigate, initialQuery = "", initialCategory 
                 </button>
               </div>
             ) : (
-              <div className={viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "space-y-3"}>
-                {sortedProjects.map((project) => (
-                  <CardComponent 
-                    key={project.id} 
-                    project={project} 
-                    variant={viewMode} 
-                    onClick={() => onNavigate("project-detail", project)} 
-                  />
-                ))}
+              <div>
+                <div className={viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "space-y-3 max-w-3xl"}>
+                  {currentProjects.map((project) => (
+                    <CardComponent 
+                      key={project.id} 
+                      project={project} 
+                      variant={viewMode} 
+                      onClick={() => onNavigate("project-detail", project)} 
+                    />
+                  ))}
+                </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-10">
+                    <button
+                      disabled={currentPage === 1}
+                      onClick={() => { setCurrentPage(prev => Math.max(prev - 1, 1)); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Sebelumnya
+                    </button>
+                    
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => { setCurrentPage(page); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                        className={`w-9 h-9 rounded-xl text-xs font-semibold transition-all ${
+                          currentPage === page
+                            ? "bg-[#1E3A8A] text-white shadow-md shadow-blue-900/10"
+                            : "border border-gray-200 text-gray-600 bg-white hover:bg-gray-50"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+
+                    <button
+                      disabled={currentPage === totalPages}
+                      onClick={() => { setCurrentPage(prev => Math.min(prev + 1, totalPages)); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                      className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Selanjutnya
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

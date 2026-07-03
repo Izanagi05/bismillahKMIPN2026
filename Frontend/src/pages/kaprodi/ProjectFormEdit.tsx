@@ -47,6 +47,9 @@ export function ProjectFormEdit({
     docLink: "",
     prototypeLink: "",
     imageUrl: "",
+    contactEmail: project?.contact_email || project?.contactEmail || "",
+    contactPhone: project?.contact_phone || project?.contactPhone || "",
+    location: project?.lokasi_riset || project?.location || "",
   });
 
   useEffect(() => {
@@ -168,7 +171,10 @@ setCurrentProjectId(id);
         demo_url: form.demoUrl || null,
         dokumentasi_url: form.docLink || null,
         repository_url: form.prototypeLink || null,
-        is_published: publish,
+        contactEmail: form.contactEmail || null,
+        contactPhone: form.contactPhone || null,
+        location: form.location || null,
+        is_published: publish
       };
 
       await apiClient.put(`/projects/${currentProjectId}`, payload);

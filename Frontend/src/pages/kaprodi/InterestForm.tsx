@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { KaprodiSidebar } from "../../components/layout/KaprodiSidebar";
+import apiClient from "../../services/api/client";
 
 interface InterestFormProps {
   onNavigate: (page: string, data?: any) => void;
@@ -109,9 +110,8 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
 
   useEffect(() => {
     setLoading(true);
-    fetch("http://localhost:8000/api/project-inquiries")
-      .then((res) => res.json())
-      .then((data) => {
+    apiClient.get("/kaprodi/inquiries")
+      .then((data: any) => {
         if (data.success && data.data) {
           const mapped = data.data.map((d: any) => ({
             id: d.inquiry_id,
@@ -152,14 +152,7 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
           pesan: inq.originalData.pesan,
           status: "Read",
         };
-        await fetch(
-          `http://localhost:8000/api/project-inquiries/update/${inq.id}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          },
-        );
+        await apiClient.post(`/project-inquiries/update/${inq.id}`, payload);
       } catch (e) {
         console.error("Gagal update status", e);
       }
@@ -446,8 +439,8 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
 
       {/* Inquiry Detail Modal */}
       {selectedInquiry && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             {inquirySuccess ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                 <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mb-4">
@@ -529,7 +522,7 @@ export function InterestForm({ onNavigate }: InterestFormProps) {
                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
                       Pesan / Tujuan
                     </div>
-                    <div className="bg-white border border-gray-200 rounded-xl p-4 text-sm text-gray-700 leading-relaxed">
+                    <div className="bg-white border border-gray-200 rounded-2xl p-4 text-sm text-gray-700 leading-relaxed">
                       "{selectedInquiry.message}"
                     </div>
                   </div>
@@ -595,8 +588,8 @@ flex justify-center items-center gap-2
 
       {/* Requirement Draft Detail Modal */}
       {selectedDraft && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             {convertSuccess ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                 <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mb-4">
@@ -655,7 +648,7 @@ flex justify-center items-center gap-2
                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                       <Briefcase size={12} /> Pernyataan Masalah
                     </div>
-                    <div className="bg-red-50/50 border border-red-100 rounded-xl p-4 text-sm text-red-900 leading-relaxed">
+                    <div className="bg-red-50/50 border border-red-100 rounded-2xl p-4 text-sm text-red-900 leading-relaxed">
                       {selectedDraft.problemStatement}
                     </div>
                   </div>
@@ -664,13 +657,13 @@ flex justify-center items-center gap-2
                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                       <Lightbulb size={12} /> Saran Solusi / Potensi TA
                     </div>
-                    <div className="bg-green-50/50 border border-green-100 rounded-xl p-4 text-sm text-green-900 leading-relaxed">
+                    <div className="bg-green-50/50 border border-green-100 rounded-2xl p-4 text-sm text-green-900 leading-relaxed">
                       {selectedDraft.suggestedSolution}
                     </div>
                   </div>
 
-                  {selectedDraft.status === "new" && (
-                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800">
+                  {selectedDraft.status === 'new' && (
+                    <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-blue-800">
                       <strong className="block mb-1">Aksi Kaprodi:</strong>
                       Konversi kebutuhan ini menjadi draft topik Tugas Akhir
                       (TA) atau Project-Based Learning (PBL) agar mahasiswa

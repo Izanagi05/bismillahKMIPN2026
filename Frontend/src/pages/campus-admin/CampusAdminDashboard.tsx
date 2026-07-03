@@ -5,7 +5,7 @@ import {
   Eye, ChevronRight, Clock, CheckCircle, AlertCircle, MoreHorizontal,
   Filter, ArrowUpRight, Mail, Phone, Globe, LogOut, Loader2
 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { CampusAdminSidebar } from "../../components/layout/CampusAdminSidebar";
 import apiClient from "../../services/api/client";
 import { authService } from "../../services/authService";
@@ -125,16 +125,35 @@ export function CampusAdminDashboard({ onNavigate }: CampusAdminDashboardProps) 
             )}
 
             <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
-              <h3 className="font-semibold text-gray-900 mb-5" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Proyek & Inquiry (6 Bulan)</h3>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-semibold text-gray-900" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Proyek & Inquiry (6 Bulan)</h3>
+                <div className="flex gap-2">
+                  {["6M", "1Y", "ALL"].map((p) => (
+                    <button key={p} className={`px-3 py-1 rounded-lg text-xs font-medium ${p === "6M" ? "bg-[#1E3A8A] text-white" : "text-gray-500 hover:bg-gray-100"}`}>
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={MONTHLY_DATA} barSize={12}>
+                <AreaChart data={MONTHLY_DATA}>
+                  <defs>
+                    <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="inqGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#14B8A6" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#14B8A6" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: "12px", fontSize: "12px" }} />
-                  <Bar dataKey="projects" fill="#2563EB" radius={[4, 4, 0, 0]} name="Proyek" />
-                  <Bar dataKey="inquiries" fill="#14B8A6" radius={[4, 4, 0, 0]} name="Inquiry" />
-                </BarChart>
+                  <Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid #E5E7EB", fontSize: "12px" }} />
+                  <Area type="monotone" dataKey="projects" stroke="#2563EB" strokeWidth={3} fillOpacity={1} fill="url(#projGrad)" name="Proyek" />
+                  <Area type="monotone" dataKey="inquiries" stroke="#14B8A6" strokeWidth={3} fillOpacity={1} fill="url(#inqGrad)" name="Inquiry" />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
 

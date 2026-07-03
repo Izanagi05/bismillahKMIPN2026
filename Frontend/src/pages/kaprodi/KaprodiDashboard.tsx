@@ -160,9 +160,8 @@ const { user } = useAuth();
       .catch(err => console.error(err))
       .finally(() => setLoading(false));
 
-    fetch("http://localhost:8000/api/project-inquiries")
-      .then(res => res.json())
-      .then(data => {
+    apiClient.get("/kaprodi/inquiries")
+      .then((data: any) => {
         if (data.success && data.data) {
           const mapped = data.data.map((d: any) => ({
             id: d.inquiry_id,
@@ -199,11 +198,7 @@ const { user } = useAuth();
           pesan: inq.originalData.pesan,
           status: "Read"
         };
-        await fetch(`http://localhost:8000/api/project-inquiries/update/${inq.id}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        await apiClient.post(`/project-inquiries/update/${inq.id}`, payload);
       } catch (e) {
         console.error("Gagal update status", e);
       }
@@ -408,7 +403,7 @@ const { user } = useAuth();
       {/* Inquiry Detail Modal */}
       {selectedInquiry && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             <div className="p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
               <div>
                 <div className="flex items-center gap-2">
@@ -424,7 +419,7 @@ const { user } = useAuth();
 
             <div className="overflow-y-auto flex-1 p-5">
               {/* Contact Info */}
-              <div className="p-4 rounded-xl bg-gray-50 border border-gray-100 mb-4">
+              <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 mb-4">
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Informasi Pengirim</div>
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
@@ -454,7 +449,7 @@ const { user } = useAuth();
               {/* Message */}
               <div className="mb-4">
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Pesan</div>
-                <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100 text-sm text-gray-700 leading-relaxed">
+                <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 text-sm text-gray-700 leading-relaxed">
                   {selectedInquiry.message}
                 </div>
               </div>
@@ -499,7 +494,7 @@ const { user } = useAuth();
       {/* Add Project Modal */}
       {showAddProject && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
             {addSuccess ? (
               <div className="p-10 text-center">
                 <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">

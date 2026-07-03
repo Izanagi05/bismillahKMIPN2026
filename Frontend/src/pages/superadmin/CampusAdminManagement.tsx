@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { Users, Search, Plus, Building2, Edit2, Trash2, Shield, Mail, Loader2 } from "lucide-react";
+import { Users, Search, Plus, Building2, Edit2, Trash2, Shield, Mail } from "lucide-react";
 import { SuperadminSidebar } from "../../components/layout/SuperadminSidebar";
 import apiClient from "../../services/api/client";
+import { TableSkeleton } from "../../components/ui/LoadingComponents";
 
 interface CampusAdminManagementProps {
   onNavigate: (page: string, data?: any) => void;
@@ -80,9 +81,8 @@ export function CampusAdminManagement({ onNavigate }: CampusAdminManagementProps
                   <tbody className="divide-y divide-gray-50">
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center text-gray-400">
-                          <Loader2 size={24} className="animate-spin mx-auto mb-2" />
-                          Memuat data...
+                        <td colSpan={5} className="p-4">
+                          <TableSkeleton rows={5} cols={5} />
                         </td>
                       </tr>
                     ) : filteredData.map((admin) => (

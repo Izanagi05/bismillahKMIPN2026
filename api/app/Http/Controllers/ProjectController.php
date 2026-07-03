@@ -123,7 +123,7 @@ class ProjectController extends Controller
     public function index(Request $request)
     {
         // Public endpoint: return all published projects
-        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi', 'kaprodi'])
             ->where('is_published', true);
         return $query->take(80)->get();
     }
@@ -138,7 +138,7 @@ class ProjectController extends Controller
             ->where('prodi_id', $user->politeknik_prodi_id)
             ->first();
         // dd($politeknikProdi->politeknik_prodi_id);
-        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])
+        $query = Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi', 'kaprodi'])
             ->where('politeknik_prodi_id', $politeknikProdi->politeknik_prodi_id);
 
         return $query->get();
@@ -162,7 +162,10 @@ class ProjectController extends Controller
             'thumbnail_url' => 'nullable|string',
             'demo_url' => 'nullable|string',
             'dokumentasi_url' => 'nullable|string',
-            'repository_url' => 'nullable|string'
+            'repository_url' => 'nullable|string',
+            'contactEmail' => 'nullable|string|email|max:255',
+            'contactPhone' => 'nullable|string|max:50',
+            'location' => 'nullable|string|max:255'
         ]);
 
         try {
@@ -196,6 +199,9 @@ class ProjectController extends Controller
                 'demo_url' => $request->demoUrl ?? $request->demo_url,
                 'dokumentasi_url' => $request->docLink ?? $request->dokumentasi_url,
                 'repository_url' => $request->prototypeLink ?? $request->repository_url,
+                'contact_email' => $request->contactEmail,
+                'contact_phone' => $request->contactPhone,
+                'lokasi_riset' => $request->location,
                 'is_published' => $request->has('is_published') ? filter_var($request->is_published, FILTER_VALIDATE_BOOLEAN) : true,
             ]);
 
@@ -247,7 +253,7 @@ class ProjectController extends Controller
 
     public function show($id)
     {
-        return Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi'])->findOrFail($id);
+        return Project::with(['members', 'supervisors', 'kategori', 'politeknikProdi.politeknik', 'politeknikProdi.prodi', 'kaprodi'])->findOrFail($id);
     }
 
     public function update(Request $request, $id)
@@ -268,7 +274,10 @@ class ProjectController extends Controller
             'thumbnail_url' => 'nullable|string',
             'demo_url' => 'nullable|string',
             'dokumentasi_url' => 'nullable|string',
-            'repository_url' => 'nullable|string'
+            'repository_url' => 'nullable|string',
+            'contactEmail' => 'nullable|string|email|max:255',
+            'contactPhone' => 'nullable|string|max:50',
+            'location' => 'nullable|string|max:255'
         ]);
 
         try {
@@ -304,6 +313,9 @@ class ProjectController extends Controller
                 'demo_url' => $request->demoUrl ?? $request->demo_url,
                 'dokumentasi_url' => $request->docLink ?? $request->dokumentasi_url,
                 'repository_url' => $request->prototypeLink ?? $request->repository_url,
+                'contact_email' => $request->contactEmail,
+                'contact_phone' => $request->contactPhone,
+                'lokasi_riset' => $request->location,
                 'is_published' => $request->has('is_published') ? filter_var($request->is_published, FILTER_VALIDATE_BOOLEAN) : true,
             ]);
 

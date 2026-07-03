@@ -11,6 +11,27 @@ use Nette\Schema\ValidationException;
 
 class ProjectInquiryController extends Controller
 {
+    public function kaprodiIndex(Request $request)
+    {
+        $user = auth('api')->user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $data = ProjectInquiry::with('project')
+            ->whereHas('project', function ($query) use ($user) {
+                $query->where('politeknik_prodi_id', $user->politeknik_prodi_id);
+            })
+            ->orderBy('inquiry_id', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data inquiry berhasil diambil',
+            'data' => $data
+        ]);
+    }
+
     public function index()
     {
         $data = ProjectInquiry::with('project')->orderBy('inquiry_id', 'desc')->get();

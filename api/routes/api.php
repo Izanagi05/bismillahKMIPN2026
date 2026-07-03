@@ -22,6 +22,7 @@ use App\Http\Controllers\ProjectSupervisorController;
 use App\Http\Controllers\ProjectViewController;
 use App\Http\Controllers\ProvinsiController;
 use App\Http\Controllers\SystemSettingController;
+use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +46,7 @@ Route::middleware('auth:api')->group(function () {
         return $request->user();
     });
     Route::get('/me',[LoginController::class, 'me']);
+    Route::put('/user/profile', [UserController::class, 'updateProfile']);
 
     // Dashboards
     Route::get('/dashboard/campus', [CampusDashboardController::class, 'index']);
@@ -65,6 +67,7 @@ Route::middleware('auth:api')->group(function () {
 
     // Projects
     Route::get('/kaprodi/projects', [ProjectController::class, 'kaprodiIndex']);
+    Route::get('/kaprodi/inquiries', [ProjectInquiryController::class, 'kaprodiIndex']);
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::put('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
@@ -160,6 +163,11 @@ Route::prefix('project-views')->group(function () {
     Route::post('/create', [ProjectViewController::class, 'store']);
     Route::post('/delete/{id}', [ProjectViewController::class, 'destroy']);
 
+});
+
+Route::prefix('tracking')->group(function () {
+    Route::post('/visit', [\App\Http\Controllers\TrackingController::class, 'trackWebsiteVisit']);
+    Route::post('/project/{id}', [\App\Http\Controllers\TrackingController::class, 'trackProjectView']);
 });
 
 Route::prefix('project-embeddings')->group(function () {

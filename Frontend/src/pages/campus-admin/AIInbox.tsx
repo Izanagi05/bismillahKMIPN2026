@@ -158,8 +158,8 @@ export function AIInbox({ onNavigate }: AIInboxProps) {
 
       {/* ── Forward Modal ── */}
       {selectedLead && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
             {forwardSuccess ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                 <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
@@ -188,7 +188,7 @@ export function AIInbox({ onNavigate }: AIInboxProps) {
                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                       <Briefcase size={12} /> Pernyataan Masalah
                     </div>
-                    <div className="bg-red-50/50 border border-red-100 rounded-xl p-4 text-sm text-red-900 leading-relaxed">
+                    <div className="bg-red-50/50 border border-red-100 rounded-2xl p-4 text-sm text-red-900 leading-relaxed">
                       {selectedLead.problemStatement}
                     </div>
                   </div>
@@ -197,7 +197,7 @@ export function AIInbox({ onNavigate }: AIInboxProps) {
                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                       <Lightbulb size={12} /> Solusi yang Disarankan (AI)
                     </div>
-                    <div className="bg-green-50/50 border border-green-100 rounded-xl p-4 text-sm text-green-900 leading-relaxed">
+                    <div className="bg-green-50/50 border border-green-100 rounded-2xl p-4 text-sm text-green-900 leading-relaxed">
                       {selectedLead.suggestedSolution}
                     </div>
                   </div>

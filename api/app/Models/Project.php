@@ -29,6 +29,9 @@ class Project extends Model
         'demo_url',
         'dokumentasi_url',
         'repository_url',
+        'contact_email',
+        'contact_phone',
+        'lokasi_riset',
         'jumlah_dilihat',
         'jumlah_bookmark',
         'is_published'
@@ -52,5 +55,10 @@ class Project extends Model
     public function politeknikProdi()
     {
         return $this->belongsTo(PoliteknikProdi::class, 'politeknik_prodi_id', 'politeknik_prodi_id');
+    }
+
+    public function kaprodi()
+    {
+        return $this->hasOne(User::class, 'politeknik_prodi_id', 'politeknik_prodi_id')->where('role_id', 3);
     }
 }
