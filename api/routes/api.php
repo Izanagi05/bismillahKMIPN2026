@@ -66,10 +66,10 @@ Route::middleware('auth:api')->group(function () {
     // Projects
     Route::get('/kaprodi/projects', [ProjectController::class, 'kaprodiIndex']);
     Route::post('/projects', [ProjectController::class, 'store']);
-    Route::post('/searchSemantic', [ProjectController::class, 'searchSemantic']);
     Route::put('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
-});
+    });
+    Route::post('/searchSemantic', [ProjectController::class, 'searchSemantic']);
 
 Route::get('/politeknik', [PoliteknikController::class, 'index']);
 Route::post('/politeknik', [PoliteknikController::class, 'store']);

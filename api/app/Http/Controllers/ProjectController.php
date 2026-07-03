@@ -16,16 +16,26 @@ class ProjectController extends Controller
     public function searchSemantic(Request $request)
     {
 
-       try {
+        try {
+        $validated = $request->validate([
+        'query' => 'required|string|min:2|max:255',
+        'top_k' => 'nullable|integer|min:1|max:100',
+        'kategori_id' => 'nullable|integer|exists:kategoris,kategori_id',
+    ]);
+        $payload = [
+            'query' => $validated['query'],
+            'top_k' => $validated['top_k'] ?? 50,
+        ];
+        if (isset($validated['kategori_id'])) {
+            $payload['kategori_id'] = $validated['kategori_id'];
+        }
 
-        $response = Http::timeout(30)->post(
-            'http://127.0.0.1:8001/search',
-            [
-                'query' => $request->input('query'),
-                'top_k' => $request->input('top_k', 5)
-            ]
-        );
-
+       $response = Http::timeout(60)
+            ->post(
+                'http://127.0.0.1:8001/search',
+                $payload
+            );
+    // dd($response->body());
         if ($response->failed()) {
 
             return response()->json([
