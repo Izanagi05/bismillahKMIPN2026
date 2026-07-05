@@ -13,33 +13,49 @@ use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
-    public function searchSemantic(Request $request)
+    public function chat(Request $request)
     {
-
-        try {
         $validated = $request->validate([
-        'query' => 'required|string|min:2|max:255',
-        'top_k' => 'nullable|integer|min:1|max:100',
-        'kategori_id' => 'nullable|integer|exists:kategoris,kategori_id',
-        'politeknik_id' => 'nullable|integer|exists:politekniks,politeknik_id',
-    ]);
-        $payload = [
-            'query' => $validated['query'],
-            'top_k' => $validated['top_k'] ?? 50,
-        ];
-        if (isset($validated['kategori_id'])) {
-            $payload['kategori_id'] = $validated['kategori_id'];
-        }
-        if (isset($validated['politeknik_id'])) {
-            $payload['politeknik_id'] = $validated['politeknik_id'];
-        }
+            'message' => 'required|string|max:2000',
+            'page' => 'required|string',
+            'project_id' => 'nullable|integer',
+            'conversation_summary' => 'nullable'
+        ]);
+        $projectContext = null;
 
-       $response = Http::timeout(60)
+        if (
+            $validated['page'] === 'detail'
+            && !empty($validated['project_id'])
+        ) {
+
+            $project = Project::with([
+                'kategori',
+                'politeknikProdi.prodi',
+                'politeknikProdi.politeknik'
+            ])->find($validated['project_id']);
+
+            if ($project) {
+
+                $projectContext = [
+                    'judul' => $project->judul,
+                    'kategori_nama' => $project->kategori?->nama,
+                    'deskripsi_singkat' => $project->deskripsi_singkat,
+                    'tim_project'=>$project->timproject??'tidak ada tim project'
+
+                ];
+            }
+        }
+        $payload = [
+            'message' => $validated['message'],
+            'page' => $validated['page'],
+            'conversation_summary' =>$validated['conversation_summary'] ?? 'belum ada ringkasan',
+            'project' => $projectContext
+        ];
+        $response = Http::timeout(60)
             ->post(
-                'http://127.0.0.1:8001/search',
+                'http://127.0.0.1:8001/chat',
                 $payload
             );
-    // dd($response->body());
         if ($response->failed()) {
 
             return response()->json([
@@ -48,85 +64,181 @@ class ProjectController extends Controller
                 'detail' => $response->body()
             ], 500);
         }
-
         $aiData = $response->json();
+        if (($aiData['intent'] ?? null) === 'SEARCH') {
 
-        $aiResults = collect(
-            $aiData['results']
-        );
+            $searchResults = $aiData['search_result']['results'] ?? [];
 
-        $projectIds = $aiResults
-            ->pluck('project_id')
-            ->toArray();
+            $projectIds = collect($searchResults)
+                ->pluck('project_id')
+                ->toArray();
 
-        $scoreMap = $aiResults
-            ->keyBy('project_id');
+            $scoreMap = collect($searchResults)
+                ->keyBy('project_id');
 
-        $projects = Project::with([
-            'kategori',
-            'politeknikProdi.prodi',
-            'politeknikProdi.politeknik'
-        ])
-        ->whereIn(
-            'project_id',
-            $projectIds
-        )
-        ->get();
+            $projects = Project::with([
+                'kategori',
+                'politeknikProdi.politeknik'
+            ])
+                ->whereIn('project_id', $projectIds)
+                ->get();
 
-        $results = $projects
-            ->map(function ($project) use ($scoreMap) {
-                return [
-                    'project_id' =>
+            $mappedProjects = $projects
+                ->map(function ($project) use ($scoreMap) {
+
+                    $score =
+                        $scoreMap[$project->project_id]['score']
+                        ?? 0;
+
+                    return [
+                        'id' =>
                         $project->project_id,
-                    'judul' =>
+
+                        'title' =>
                         $project->judul,
-                    'deskripsi_singkat' =>
-                        $project->deskripsi_singkat,
-                    'deskripsi_detail' =>
-                        $project->deskripsi_detail,
-                    'thumbnail_url' =>
-                        $project->thumbnail_url,
-                    'demo_url' =>
-                        $project->demo_url,
-                    'repository_url' =>
-                        $project->repository_url,
-                    'score' =>
-                        $scoreMap[$project->project_id]['score'] ?? 0,
-                    'kategori_id' =>
-                        $project->kategori?->kategori_id,
-                    'kategori' =>
-                        $project->kategori?->nama,
-                    'prodi' =>
-                        $project->politeknikProdi?->prodi?->nama,
-                    'politeknik_id' =>
-                        $project->politeknikProdi?->politeknik?->politeknik_id,
-                    'politeknik' =>
+
+                        'campus' =>
                         $project->politeknikProdi?->politeknik?->nama,
-                ];
-            })
-            ->sortByDesc('score')
-            ->values();
 
+                        'category' =>
+                        $project->kategori?->nama,
+
+                        'trl' =>
+                        $project->trl ?? '-',
+
+                        'match' =>
+                        round($score * 100),
+
+                        'score' =>
+                        $score,
+                    ];
+                })
+                ->sortByDesc('score')
+                ->values();
+        }
         return response()->json([
-
             'status' => 'success',
-            'original_query' =>
-                $aiData['original_query'],
-            'rewritten_query' =>
-                $aiData['rewritten_query'],
-            'total' =>
-                $results->count(),
-            'results' =>
-                $results
+            'intent' => $aiData['intent'],
+            'answer' => $aiData['answer'],
+            'conversation_summary' =>
+            $aiData['conversation_summary'] ?? '',
+            'projects' =>
+            $mappedProjects??null
         ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => 'error',
-            'message' => 'Cannot connect to AI service',
-            'error' => $e->getMessage()
-        ], 500);
-
     }
+    public function searchSemantic(Request $request)
+    {
+
+        try {
+            $validated = $request->validate([
+                'query' => 'required|string|min:2|max:255',
+                'top_k' => 'nullable|integer|min:1|max:100',
+                'kategori_id' => 'nullable|integer|exists:kategoris,kategori_id',
+                'politeknik_id' => 'nullable|integer|exists:politekniks,politeknik_id',
+            ]);
+            $payload = [
+                'query' => $validated['query'],
+                'top_k' => $validated['top_k'] ?? 50,
+            ];
+            if (isset($validated['kategori_id'])) {
+                $payload['kategori_id'] = $validated['kategori_id'];
+            }
+            if (isset($validated['politeknik_id'])) {
+                $payload['politeknik_id'] = $validated['politeknik_id'];
+            }
+
+            $response = Http::timeout(60)
+                ->post(
+                    'http://127.0.0.1:8001/search',
+                    $payload
+                );
+            // dd($response->body());
+            if ($response->failed()) {
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'AI service error',
+                    'detail' => $response->body()
+                ], 500);
+            }
+
+            $aiData = $response->json();
+
+            $aiResults = collect(
+                $aiData['results']
+            );
+
+            $projectIds = $aiResults
+                ->pluck('project_id')
+                ->toArray();
+
+            $scoreMap = $aiResults
+                ->keyBy('project_id');
+
+            $projects = Project::with([
+                'kategori',
+                'politeknikProdi.prodi',
+                'politeknikProdi.politeknik'
+            ])
+                ->whereIn(
+                    'project_id',
+                    $projectIds
+                )
+                ->get();
+
+            $results = $projects
+                ->map(function ($project) use ($scoreMap) {
+                    return [
+                        'project_id' =>
+                        $project->project_id,
+                        'judul' =>
+                        $project->judul,
+                        'deskripsi_singkat' =>
+                        $project->deskripsi_singkat,
+                        'deskripsi_detail' =>
+                        $project->deskripsi_detail,
+                        'thumbnail_url' =>
+                        $project->thumbnail_url,
+                        'demo_url' =>
+                        $project->demo_url,
+                        'repository_url' =>
+                        $project->repository_url,
+                        'score' =>
+                        $scoreMap[$project->project_id]['score'] ?? 0,
+                        'kategori_id' =>
+                        $project->kategori?->kategori_id,
+                        'kategori' =>
+                        $project->kategori?->nama,
+                        'prodi' =>
+                        $project->politeknikProdi?->prodi?->nama,
+                        'politeknik_id' =>
+                        $project->politeknikProdi?->politeknik?->politeknik_id,
+                        'politeknik' =>
+                        $project->politeknikProdi?->politeknik?->nama,
+                    ];
+                })
+                ->sortByDesc('score')
+                ->values();
+
+            return response()->json([
+
+                'status' => 'success',
+                'original_query' =>
+                $aiData['original_query'],
+                'rewritten_query' =>
+                $aiData['rewritten_query'],
+                'total' =>
+                $results->count(),
+                'results' =>
+                $results
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot connect to AI service',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
     public function index(Request $request)
     {

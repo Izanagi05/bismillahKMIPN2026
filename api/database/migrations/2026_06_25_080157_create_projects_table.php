@@ -20,6 +20,7 @@ return new class extends Migration
             $table->text('deskripsi_detail');
             $table->text('thumbnail_url')->nullable();
             $table->text('demo_url')->nullable();
+            $table->text('timproject')->nullable;
             $table->text('dokumentasi_url')->nullable();
             $table->text('repository_url')->nullable();
             $table->integer('jumlah_dilihat')->default(0);

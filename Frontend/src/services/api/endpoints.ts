@@ -35,7 +35,18 @@ KAPRODI: (id: number | string) =>
 
   // Need Requests
   NEED_REQUESTS: '/need-requests',
-  NEED_REQUEST_CAMPUSES: '/need-request-campuses',
+  NEED_REQUEST_BY_ID: (id: number | string) => `/need-request/${id}`,
+  NEED_REQUEST_UPDATE: (id: number | string) => `/need-request-update/${id}`,
+  NEED_REQUEST_DELETE: (id: number | string) => `/need-request-delete/${id}`,
   NEED_REQUEST_CREATE: '/need-requests/create',
-  NEED_REQUEST_FORWARD: '/need-request-campuses/create',
+
+
+ NEED_REQUEST_PRODI_FORWARDS: "/need-request-prodi-forwards",
+  NEED_REQUEST_PRODI_FORWARD: (forward_id: number | string) =>
+    `/need-request-prodi-forwards/${forward_id}`,
+  NEED_REQUEST_PRODI_FORWARD_UPDATE: (forward_id: number | string) =>
+    `/need-request-prodi-forwards/update/${forward_id}`,
+  NEED_REQUEST_PRODI_FORWARD_DELETE: (forward_id: number | string) =>
+    `/need-request-prodi-forwards/delete/${forward_id}`,
+
 } as const;

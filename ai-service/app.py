@@ -8,6 +8,9 @@ from schemas.search_schema import (
 from schemas.embedding_schema import (
     ProjectEmbeddingRequest
 )
+from schemas.need_schema import (
+    NeedRequest
+)
 
 from services.search_service import (
     semantic_search
@@ -20,7 +23,10 @@ from services.embedding_service import (
 from repositories.embedding_repository import (
     save_embedding
 )
-
+from schemas.chat_schema import ChatRequest
+from services.chat_service import run_chat
+from core.intent_classifier import classify_intent  
+from services.need_service import build_need_context
 # from core.query_rewriter import (
 #     rewrite_query
 # )
@@ -43,6 +49,35 @@ app = FastAPI()
 #         "results": results
 #     }
 
+
+
+
+@app.post("/need/process")
+def process_need(payload: NeedRequest):
+
+    result = build_need_context(
+        payload.deskripsi_masalah,
+        payload.ekspektasi_solusi
+    )
+
+    return {
+        "status": "success",
+        "data": result
+    }
+@app.post("/chat")
+def chat(
+    request: ChatRequest
+):
+
+    return run_chat(
+        request
+    )
+
+@app.get("/test-intent")
+def test_intent(q: str, page: str = "explore"):
+    return {
+        "intent": classify_intent(q, page)
+    }
 @app.post("/search")
 def search(
     request: SearchRequest

@@ -377,13 +377,12 @@ const hitVokaBubble = () => {
     "VOKA_AI_TRIGGER",
     JSON.stringify({
       type: "NO_RESULT_SEARCH",
+      query: aiQuery.trim(),
       timestamp: Date.now(),
     })
   );
 
-  window.dispatchEvent(
-    new CustomEvent("VOKA_AI_OPEN")
-  );
+  window.dispatchEvent(new CustomEvent("VOKA_AI_OPEN"));
 };
 
 return (

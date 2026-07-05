@@ -1,0 +1,114 @@
+[
+{
+"id": 1,
+"kode": "SDG-1",
+"nama": "Tanpa Kemiskinan",
+"tujuan": "Mewujudkan penghapusan kemiskinan ekstrem pada tahun 2030.",
+"deskripsi_detail": "memastikan bahwa pada tahun 2030, tidak ada lagi warga dunia yang berada dalam situasi kemiskinan ekstrem. Per 2015, lebih dari 10% populasi dunia masih hidup dalam kemiskinan ekstrem dan berjuang untuk memenuhi kebutuhan paling dasar seperti kesehatan, pendidikan, serta akses ke air dan sanitasi.",
+"deskripsi_embedding": "Kemiskinan, kemiskinan ekstrem, kebutuhan dasar, kesejahteraan, bantuan sosial, akses kesehatan, akses pendidikan, sanitasi, air bersih, perlindungan sosial, pengentasan kemiskinan, keluarga miskin, pembangunan inklusif, kesejahteraan masyarakat."
+},
+{
+"id": 2,
+"kode": "SDG-2",
+"nama": "Tanpa Kelaparan",
+"tujuan": "Menghapus segala bentuk kelaparan dan mewujudkan sistem pangan berkelanjutan pada tahun 2030.",
+"deskripsi_detail": "menghapus segala bentuk kelaparan pada tahun 2030. Saat ini, hampir setengah populasi dunia masih tergantung pada sektor pertanian. Pertanian menjadi sumber pendapatan tunggal bagi keluarga miskin, terutama di pedesaan. Investasi di bidang pertanian sangat penting untuk meningkatkan kapasitas produktivitas pertanian dan sistem produksi pangan yang berkelanjutan diperlukan untuk membantu meringankan bahaya kelaparan.",
+"deskripsi_embedding": "Kelaparan, ketahanan pangan, pertanian, produksi pangan, gizi, sistem pangan berkelanjutan, petani, pedesaan, pangan cukup, nutrisi, produktivitas pertanian, akses pangan, bantuan pangan, pertanian berkelanjutan."
+},
+{
+"id": 3,
+"kode": "SDG-3",
+"nama": "Kehidupan Sehat dan Sejahtera",
+"tujuan": "Mewujudkan kehidupan sehat dan sejahtera untuk seluruh populasi dunia pada tahun 2030.",
+"deskripsi_detail": "adalah kehidupan sehat dan sejahtera untuk seluruh populasi dunia pada tahun 2030. Saat ini, akses pada fasilitas kesehatan masih merupakan tantangan bagi sebagian populasi dunia. Tujuan ini juga bertujuan mengurangi angka kematian balita hingga setidaknya 25 per 1.000 kelahiran hidup. Perhatian terhadap kesehatan dan kesejahteraan juga mencakup pencegahan dan pengobatan penyalahgunaan zat, kematian dan cedera akibat kecelakaan lalu lintas, serta dampak bahan kimia berbahaya dan polusi udara, air, dan tanah.",
+"deskripsi_embedding": "Kesehatan, kesejahteraan, fasilitas kesehatan, kematian balita, layanan medis, pencegahan penyakit, pengobatan, kecelakaan lalu lintas, zat berbahaya, polusi udara, polusi air, polusi tanah, kesehatan masyarakat, sanitasi."
+},
+{
+"id": 4,
+"kode": "SDG-4",
+"nama": "Pendidikan Berkualitas",
+"tujuan": "Memastikan semua anak menyelesaikan pendidikan dasar dan menengah yang gratis, setara, dan berkualitas pada tahun 2030.",
+"deskripsi_detail": "memastikan bahwa pada tahun 2030, semua anak perempuan dan laki-laki menyelesaikan pendidikan dasar dan menengah yang gratis, setara, dan berkualitas. Per 2015, lebih dari 100 juta anak di dunia masih kekurangan keterampilan literasi dasar, dan lebih dari 60 persen di antaranya adalah perempuan. Alasan kurangnya kualitas pendidikan adalah kurangnya guru terlatih, kondisi sekolah yang buruk, dan masalah kesetaraan dalam mendapatkan pendidikan. Agar pendidikan berkualitas dapat diberikan kepada anak-anak dari keluarga miskin, diperlukan investasi dalam bentuk beasiswa pendidikan, lokakarya pelatihan guru, gedung sekolah, serta peningkatan akses air dan listrik ke sekolah.",
+"deskripsi_embedding": "Pendidikan, pendidikan berkualitas, sekolah, guru terlatih, literasi, beasiswa, fasilitas sekolah, akses pendidikan, kesetaraan pendidikan, pendidikan dasar, pendidikan menengah, air bersih sekolah, listrik sekolah, pembelajaran."
+},
+{
+"id": 5,
+"kode": "SDG-5",
+"nama": "Kesetaraan Gender",
+"tujuan": "Memastikan kesetaraan gender dan pemberdayaan perempuan serta anak perempuan.",
+"deskripsi_detail": "memastikan kesetaraan gender dan memberikan perempuan serta anak perempuan akses yang sama ke pendidikan, perawatan kesehatan, pekerjaan yang layak, dan keterwakilan dalam politik serta proses pengambilan keputusan ekonomi. TPB/SDGs hanya dapat dicapai jika kebutuhan perempuan mendapat perhatian yang sama dengan kebutuhan laki-laki. Saat ini masih terdapat berbagai isu unik perempuan dan anak perempuan yang perlu menjadi perhatian.",
+"deskripsi_embedding": "Kesetaraan gender, perempuan, anak perempuan, pemberdayaan perempuan, pendidikan, kesehatan, pekerjaan layak, partisipasi politik, keputusan ekonomi, perlindungan hak, akses setara, inklusi sosial, pemberdayaan masyarakat."
+},
+{
+"id": 6,
+"kode": "SDG-6",
+"nama": "Air Bersih dan Sanitasi Layak",
+"tujuan": "Memastikan seluruh penduduk dunia memiliki akses pada air bersih dan sanitasi layak pada tahun 2030.",
+"deskripsi_detail": "memastikan bahwa pada tahun 2030 seluruh penduduk dunia memiliki akses pada air bersih dan sanitasi layak. Saat ini, jutaan orang masih menghadapi tantangan untuk mengakses sumber air yang layak minum dan sanitasi, sehingga mereka rawan terkena berbagai penyakit seperti diare. Tantangan untuk mengakses air bersih juga meningkatkan risiko kelaparan dan malnutrisi di beberapa negara miskin.",
+"deskripsi_embedding": "Air bersih, sanitasi layak, air minum, akses air, toilet, kesehatan lingkungan, penyakit diare, kebersihan, layanan sanitasi, sumber air, akses air layak, kesehatan masyarakat, pengelolaan air."
+},
+{
+"id": 7,
+"kode": "SDG-7",
+"nama": "Energi Bersih dan Terjangkau",
+"tujuan": "Memastikan akses energi yang terjangkau, andal, berkelanjutan, dan modern pada tahun 2030.",
+"deskripsi_detail": "memastikan bahwa pada tahun 2030 seluruh populasi dunia memiliki akses pada sumber energi yang terjangkau, sekaligus meningkatkan penggunaan energi bersih dan terbarukan. Energi adalah inti dari hampir setiap tantangan dan peluang besar yang dihadapi populasi dunia saat ini, baik untuk pekerjaan, keamanan, perubahan iklim, produksi pangan, maupun peningkatan pendapatan. Akses yang terjangkau pada sumber energi penting bagi semua negara. Tantangan saat ini adalah menciptakan energi yang bersih, terjangkau, dan mendukung mitigasi perubahan iklim.",
+"deskripsi_embedding": "Energi, energi bersih, energi terbarukan, energi terjangkau, listrik, akses energi, efisiensi energi, mitigasi iklim, pembangunan berkelanjutan, sumber daya energi, keamanan energi, teknologi energi, penggunaan energi."
+},
+{
+"id": 8,
+"kode": "SDG-8",
+"nama": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+"tujuan": "Memastikan pertumbuhan ekonomi berkelanjutan dan akses pada pekerjaan layak untuk semua pada tahun 2030.",
+"deskripsi_detail": "memastikan pada tahun 2030 populasi dunia memiliki akses pada pekerjaan layak dan ekonomi yang bertumbuh. Per 2015, setengah dari populasi dunia masih hidup dengan pendapatan sekitar US$2 per hari, dan masih ada jutaan orang yang tidak memiliki pekerjaan yang menjamin mereka keluar dari kemiskinan. Untuk menciptakan lapangan pekerjaan, negara-negara harus melakukan investasi pada pekerjaan yang berkelanjutan, memperkuat lembaga keuangan, dan meningkatkan bantuan perdagangan bagi negara-negara miskin dan berkembang.",
+"deskripsi_embedding": "Pekerjaan layak, pertumbuhan ekonomi, lapangan kerja, pendapatan, kemiskinan, produktivitas, lembaga keuangan, perdagangan, investasi, ekonomi berkelanjutan, ketenagakerjaan, kesempatan kerja, usaha produktif."
+},
+{
+"id": 9,
+"kode": "SDG-9",
+"nama": "Industri, Inovasi, dan Infrastruktur",
+"tujuan": "Memastikan industri yang bertumbuh, inovasi yang kuat, dan infrastruktur yang terkoneksi pada tahun 2030.",
+"deskripsi_detail": "memastikan pada tahun 2030 negara-negara di dunia telah memiliki industri yang bertumbuh, mendorong inovasi, dan infrastruktur yang terkoneksi. Investasi pada infrastruktur, antara lain transportasi, irigasi, energi, serta teknologi informasi dan komunikasi, sangat penting untuk mencapai pembangunan berkelanjutan dan pemberdayaan masyarakat di banyak negara. Manufaktur merupakan sektor pendorong infrastruktur.",
+"deskripsi_embedding": "Industri, inovasi, infrastruktur, transportasi, irigasi, energi, teknologi informasi, komunikasi, manufaktur, konektivitas, pembangunan berkelanjutan, teknologi, jaringan, pertumbuhan industri."
+},
+{
+"id": 10,
+"kode": "SDG-10",
+"nama": "Berkurangnya Kesenjangan",
+"tujuan": "Mengurangi kesenjangan akses pendidikan, kesehatan, dan ekonomi di seluruh dunia.",
+"deskripsi_detail": "mengurangi kesenjangan populasi dunia terhadap akses pendidikan, kesehatan, dan ekonomi. Saat ini, dunia telah membuat kemajuan signifikan untuk mengurangi kemiskinan ekstrem, namun masih ada beberapa negara yang paling rentan yang tetap terkurung dalam upaya pengentasan kemiskinan. Tujuan kesepuluh ini dikenal sebagai kemakmuran bersama dan bertujuan mendukung tujuan pertama, yaitu pengentasan kemiskinan ekstrem, serta relevan untuk semua negara di dunia.",
+"deskripsi_embedding": "Kesenjangan, pemerataan, pendidikan, kesehatan, ekonomi, kemiskinan, inklusi sosial, keadilan sosial, akses setara, kelompok rentan, kemakmuran bersama, pengurangan ketimpangan, pembangunan inklusif."
+},
+{
+"id": 11,
+"kode": "SDG-11",
+"nama": "Kota dan Permukiman Berkelanjutan",
+"tujuan": "Mewujudkan kota dan permukiman yang inklusif, aman, tangguh, dan berkelanjutan pada tahun 2030.",
+"deskripsi_detail": "memastikan pada tahun 2030 populasi dunia memiliki akses pada tempat tinggal yang aman dan terjangkau. Perpindahan dari daerah pedesaan ke perkotaan terus meningkat seiring bertambahnya populasi dan tersedianya alternatif perumahan yang lebih baik. Dengan jumlah orang yang tinggal di kota diproyeksikan meningkat menjadi 5 miliar orang pada tahun 2030, perencanaan dan pengelolaan kota yang efisien harus diterapkan untuk menghadapi tantangan akibat urbanisasi.",
+"deskripsi_embedding": "Perkotaan, permukiman, perumahan, transportasi publik, tata kota, urbanisasi, pengelolaan kota, layanan publik, mobilitas masyarakat, lingkungan perkotaan, infrastruktur kota, keselamatan kota, akses hunian, pembangunan wilayah, kota cerdas, smart city."
+},
+{
+"id": 12,
+"kode": "SDG-12",
+"nama": "Konsumsi dan Produksi yang Bertanggung Jawab",
+"tujuan": "Memastikan pola konsumsi dan produksi yang berkelanjutan serta mengurangi jumlah limbah pada tahun 2030.",
+"deskripsi_detail": "memastikan pada tahun 2030 populasi dunia telah melakukan produksi dan konsumsi berkelanjutan, serta mengurangi jumlah limbah. Konsumsi dan produksi berkelanjutan adalah tentang mempromosikan efisiensi sumber daya dan energi, infrastruktur berkelanjutan, serta menyediakan akses ke layanan dasar, pekerjaan yang ramah lingkungan dan layak, serta kualitas hidup yang lebih baik untuk semua.",
+"deskripsi_embedding": "Konsumsi berkelanjutan, produksi berkelanjutan, limbah, efisiensi sumber daya, efisiensi energi, gaya hidup ramah lingkungan, ekonomi hijau, penggunaan sumber daya, daur ulang, pengelolaan sampah, kualitas hidup, layanan dasar, produksi bertanggung jawab."
+},
+{
+"id": 13,
+"kode": "SDG-13",
+"nama": "Penanganan Perubahan Iklim",
+"tujuan": "Memperkuat respons global terhadap ancaman perubahan iklim.",
+"deskripsi_detail": "mendorong populasi dunia untuk memperkuat respons global terhadap ancaman perubahan iklim. Perubahan iklim merupakan tantangan global yang akan semakin mempengaruhi setiap negara. Perubahan iklim telah mengakibatkan perubahan pola cuaca, kenaikan level air laut, dan cuaca ekstrem. Tanpa intervensi, suhu permukaan rata-rata dunia kemungkinan akan melampaui 3 derajat Celcius pada abad ini. Negara-negara termiskin akan menjadi pihak yang paling rentan dan terpengaruh.",
+"deskripsi_embedding": "Perubahan iklim, pemanasan global, cuaca ekstrem, kenaikan permukaan laut, emisi, mitigasi, adaptasi, lingkungan, bencana iklim, suhu global, energi bersih, respons global, ketahanan iklim, keberlanjutan."
+},
+{
+"id": 14,
+"kode": "SDG-14",
+"nama": "Ekosistem Lautan",
+"tujuan": "Melestarikan dan menggunakan samudra, laut, dan sumber daya laut secara berkelanjutan untuk pembangunan berkelanjutan.",
+"deskripsi_detail": "memastikan pada tahun 2030 seluruh negara telah melestarikan dan menggunakan samudra, laut, dan sumber daya laut secara berkelanjutan untuk pembangunan berkelanjutan. Lautan, yang di dalamnya ada komponen suhu, kimiawi, kehidupan, dan arus, merupakan faktor penggerak yang menjamin planet Bumi dapat ditempati. Air hujan, air minum, cuaca, iklim, garis pantai, sebagian besar makanan, dan oksigen di udara yang kita hirup semuanya disediakan dan diatur oleh laut. Kerusakan perairan pesisir yang terjadi secara global akibat polusi dan eutrofikasi pesisir berkontribusi pada perubahan iklim. Untuk menjamin pelestarian lautan, seluruh negara harus melakukan pemanfaatan laut secara berkelanjutan.",
+"deskripsi_embedding": "Laut, samudra, ekosistem laut, sumber daya laut, konservasi laut, perairan pesisir, polusi laut, eutrofikasi, kehidupan laut, perubahan iklim, keberlanjutan laut, ekosistem pesisir, perlindungan laut, sumber daya alam."
+}
+]

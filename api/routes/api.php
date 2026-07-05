@@ -115,6 +115,8 @@ Route::delete('/kategori/{id}', [KategoriController::class, 'destroy']);
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::get('/projects/{id}', [ProjectController::class, 'show']);
 
+Route::post('/chat', [ProjectController::class, 'chat']);
+
 
 
 Route::get('/system-settings', [SystemSettingController::class, 'index']);
@@ -193,7 +195,6 @@ Route::prefix('need-requests')->group(function () {
 
 
 Route::prefix('need-request-campuses')->group(function () {
-
     Route::get('/', [NeedRequestCampusController::class, 'index']);
     Route::get('/{id}', [NeedRequestCampusController::class, 'show']);
     Route::post('/create', [NeedRequestCampusController::class, 'store']);

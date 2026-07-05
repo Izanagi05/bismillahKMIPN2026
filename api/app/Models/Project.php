@@ -25,6 +25,7 @@ class Project extends Model
         'software_spec',
         'ml_spec',
         'awards',
+        'timproject',
         'thumbnail_url',
         'demo_url',
         'dokumentasi_url',

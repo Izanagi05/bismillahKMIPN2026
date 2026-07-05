@@ -7,7 +7,8 @@ import {
   Maximize2,
   ChevronRight,
 } from "lucide-react";
-
+import apiClient from "../../services/api/client";
+import needRequestService from "../../services/needRequestService";
 interface Project {
   id: number;
   title: string;
@@ -22,6 +23,7 @@ interface Message {
   role: "user" | "ai";
   content: string;
   projects?: Project[];
+  searchQuery?: string;
   isTyping?: boolean;
   action?: "ticket" | null;
 }
@@ -45,6 +47,7 @@ interface PersistedVokaAIState {
   hasClickedSuggestions: boolean;
   hasClickedRequest: boolean;
   activePanel: ActionPanel;
+  conversationSummary: string;
 }
 
 interface VokaAIProps {
@@ -169,57 +172,56 @@ const MOCK_RESPONSES: Record<string, Message> = {
   },
 };
 
-function getAIResponse(query: string): Promise<Message> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const lower = query.toLowerCase();
-      let response: Message;
+// function getAIResponse(query: string): Promise<Message> {
+//   return new Promise((resolve) => {
+//     setTimeout(() => {
+//       const lower = query.toLowerCase();
+//       let response: Message;
 
-      if (
-        lower.includes("umkm") ||
-        lower.includes("bisnis") ||
-        lower.includes("toko") ||
-        lower.includes("jualan")
-      ) {
-        response = { ...MOCK_RESPONSES.umkm, id: Date.now() };
-      } else if (
-        lower.includes("energi") ||
-        lower.includes("solar") ||
-        lower.includes("listrik") ||
-        lower.includes("lingkungan") ||
-        lower.includes("sampah")
-      ) {
-        response = { ...MOCK_RESPONSES.energi, id: Date.now() };
-      } else {
-        response = { ...MOCK_RESPONSES.default, id: Date.now() };
-      }
+//       if (
+//         lower.includes("umkm") ||
+//         lower.includes("bisnis") ||
+//         lower.includes("toko") ||
+//         lower.includes("jualan")
+//       ) {
+//         response = { ...MOCK_RESPONSES.umkm, id: Date.now() };
+//       } else if (
+//         lower.includes("energi") ||
+//         lower.includes("solar") ||
+//         lower.includes("listrik") ||
+//         lower.includes("lingkungan") ||
+//         lower.includes("sampah")
+//       ) {
+//         response = { ...MOCK_RESPONSES.energi, id: Date.now() };
+//       } else {
+//         response = { ...MOCK_RESPONSES.default, id: Date.now() };
+//       }
 
-      resolve(response);
-    }, 1500);
-  });
-}
+//       resolve(response);
+//     }, 1500);
+//   });
+// }
 
 function isExpired(savedAt: number) {
   return Date.now() - savedAt > STORAGE_TTL_MS;
 }
 
-function loadPersistedState(): PersistedVokaAIState | null {
+function loadPersistedState() {
   if (typeof window === "undefined") return null;
 
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getStorageKey());
     if (!raw) return null;
 
     const parsed = JSON.parse(raw) as PersistedVokaAIState;
-
     if (!parsed?.savedAt || isExpired(parsed.savedAt)) {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(getStorageKey());
       return null;
     }
 
     return parsed;
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(getStorageKey());
     return null;
   }
 }
@@ -228,10 +230,39 @@ function savePersistedState(state: PersistedVokaAIState) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
+function getChatContextFromUrl() {
+  if (typeof window === "undefined") {
+    return {
+      page: "explore" as "explore" | "detail",
+      project_id: null as number | null,
+    };
+  }
+
+  const path = window.location.pathname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+
+  const isDetailPage = path.includes("project-detail");
+  const rawId = params.get("id");
+  const projectId = isDetailPage && rawId ? Number(rawId) || null : null;
+
+  return {
+    page: isDetailPage ? ("detail" as const) : ("explore" as const),
+    project_id: projectId,
+  };
+}
+
+function getStorageKey() {
+  const ctx = getChatContextFromUrl();
+  if (ctx.page === "detail" && ctx.project_id) {
+    return `voka_ai_state_detail_${ctx.project_id}`;
+  }
+  return "voka_ai_state_explore";
+}
 
 export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [conversationSummary, setConversationSummary] = useState("");
 
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
@@ -253,10 +284,8 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     const persisted = loadPersistedState();
-
     if (persisted) {
       setMessages(
         persisted.messages?.length ? persisted.messages : INITIAL_MESSAGES,
@@ -265,15 +294,70 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
       setHasClickedSuggestions(Boolean(persisted.hasClickedSuggestions));
       setHasClickedRequest(Boolean(persisted.hasClickedRequest));
       setActionPanel(persisted.activePanel ?? "none");
+      setConversationSummary(persisted.conversationSummary ?? "");
     }
 
     setIsHydrated(true);
   }, []);
+  async function getAIResponse(query: string) {
+    const ctx = getChatContextFromUrl();
 
+    const payload: any = {
+      message: query,
+      page: ctx.page,
+      conversation_summary: conversationSummary || null,
+    };
+
+    if (ctx.page === "detail" && ctx.project_id) {
+      payload.project_id = ctx.project_id;
+    }
+
+    const response = await apiClient.post("/chat", payload);
+    return response?.data ?? response;
+  }
+
+  // useEffect(() => {
+  //   const handleOpen = () => {
+  //     setIsOpen(true);
+  //     setHasNotif(false);
+  //   };
+
+  //   window.addEventListener("VOKA_AI_OPEN", handleOpen);
+
+  //   return () => {
+  //     window.removeEventListener("VOKA_AI_OPEN", handleOpen);
+  //   };
+  // }, []);
   useEffect(() => {
     const handleOpen = () => {
       setIsOpen(true);
       setHasNotif(false);
+      setTooltipVisible(false);
+
+      const raw = localStorage.getItem("VOKA_AI_TRIGGER");
+      if (raw) {
+        try {
+          const trigger = JSON.parse(raw);
+          if (trigger?.query) {
+            setInput(trigger.query);
+          }
+        } catch {
+          //
+        }
+        localStorage.removeItem("VOKA_AI_TRIGGER");
+      }
+
+      const persisted = loadPersistedState();
+      if (persisted) {
+        setMessages(
+          persisted.messages?.length ? persisted.messages : INITIAL_MESSAGES,
+        );
+        setRequestForm(persisted.requestForm ?? INITIAL_REQUEST_FORM);
+        setHasClickedSuggestions(Boolean(persisted.hasClickedSuggestions));
+        setHasClickedRequest(Boolean(persisted.hasClickedRequest));
+        setActionPanel(persisted.activePanel ?? "none");
+        setConversationSummary(persisted.conversationSummary ?? "");
+      }
     };
 
     window.addEventListener("VOKA_AI_OPEN", handleOpen);
@@ -285,11 +369,11 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, actionPanel]);
-
   useEffect(() => {
     if (!isHydrated) return;
 
     const cleanMessages = messages.filter((m) => !m.isTyping);
+
     savePersistedState({
       savedAt: Date.now(),
       messages: cleanMessages,
@@ -297,6 +381,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
       hasClickedSuggestions,
       hasClickedRequest,
       activePanel: actionPanel,
+      conversationSummary,
     });
   }, [
     messages,
@@ -304,6 +389,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
     hasClickedSuggestions,
     hasClickedRequest,
     actionPanel,
+    conversationSummary,
     isHydrated,
   ]);
 
@@ -338,14 +424,15 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
     setIsOpen(false);
     setIsMinimized(false);
   };
-
   const sendMessage = async () => {
     if (!input.trim() || isTyping) return;
+
+    const currentText = input.trim();
 
     const userMsg: Message = {
       id: Date.now(),
       role: "user",
-      content: input,
+      content: currentText,
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -362,10 +449,50 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
 
     setMessages((prev) => [...prev, typingMsg]);
 
-    const response = await getAIResponse(input);
+    try {
+      const data = await getAIResponse(currentText);
 
-    setMessages((prev) => [...prev.filter((m) => !m.isTyping), response]);
-    setIsTyping(false);
+      const answerText =
+        data?.answer || "Maaf, saya belum bisa menjawab saat ini.";
+      const newSummary = data?.conversation_summary ?? conversationSummary;
+
+      setMessages((prev) => [
+        ...prev.filter((m) => !m.isTyping),
+        // {
+        //   id: Date.now(),
+        //   role: "ai",
+        //   content: answerText,
+        //   projects: data?.projects || [],
+        // },
+        {
+          id: Date.now(),
+          role: "ai",
+          content: answerText,
+
+          projects: (data?.projects || [])
+            .sort((a: any, b: any) => (b.match || 0) - (a.match || 0))
+            .slice(0, 3),
+
+          searchQuery: currentText,
+        },
+      ]);
+
+      setConversationSummary(newSummary);
+    } catch (error) {
+      console.error("VokaAI chat error:", error);
+
+      setMessages((prev) => [
+        ...prev.filter((m) => !m.isTyping),
+        {
+          id: Date.now(),
+          role: "ai",
+          content:
+            "Maaf, layanan AI sedang bermasalah. Silakan coba lagi sebentar.",
+        },
+      ]);
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -384,74 +511,54 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
     setActionPanel("request");
     setHasClickedRequest(true);
   };
+ const submitRequest = async () => {
+  try {
+    setIsSubmittingRequest(true);
 
-  // Ganti isi endpoint, payload, dan token di sini
-  const REQUEST_API_URL = "";
-  const REQUEST_BEARER_TOKEN = "";
+    const payload = {
+      nama_pengirim: requestForm.nama_pengirim,
+      email_pengirim: requestForm.email_pengirim,
+      nomor_telepon_pengirim: requestForm.nomor_telepon_pengirim,
+      instansi: requestForm.instansi,
+      deskripsi_masalah: requestForm.deskripsi_masalah,
+      ekspektasi_solusi: requestForm.ekspektasi_solusi,
+      timeline: requestForm.timeline,
+    };
 
-  const submitRequest = async () => {
-    try {
-      setIsSubmittingRequest(true);
+    const result = await needRequestService.create(payload);
 
-      const payload = {
-        nama_pengirim: requestForm.nama_pengirim,
-        email_pengirim: requestForm.email_pengirim,
-        nomor_telepon_pengirim: requestForm.nomor_telepon_pengirim,
-        instansi: requestForm.instansi,
-        deskripsi_masalah: requestForm.deskripsi_masalah,
-        ekspektasi_solusi: requestForm.ekspektasi_solusi,
-        timeline: requestForm.timeline,
-      };
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        role: "ai",
+        content:
+          "Permintaan Anda berhasil dikirim. Tim kami akan menindaklanjuti secepatnya.",
+      },
+    ]);
 
-      if (!REQUEST_API_URL) {
-        throw new Error("Isi REQUEST_API_URL terlebih dahulu.");
-      }
+    setRequestForm(INITIAL_REQUEST_FORM);
+    setActionPanel("none");
 
-      const response = await fetch(REQUEST_API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${REQUEST_BEARER_TOKEN}`,
-        },
-        body: JSON.stringify(payload),
-      });
+    return result;
+  } catch (error) {
+    console.error("submitRequest error:", error);
 
-      if (!response.ok) {
-        throw new Error(`Request gagal: ${response.status}`);
-      }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        role: "ai",
+        content:
+          "Maaf, permintaan belum berhasil dikirim. Silakan cek kembali koneksi atau konfigurasi API.",
+      },
+    ]);
 
-      const result = await response.json();
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          role: "ai",
-          content:
-            "Permintaan Anda berhasil dikirim. Tim kami akan menindaklanjuti secepatnya.",
-        },
-      ]);
-
-      setRequestForm(INITIAL_REQUEST_FORM);
-      setActionPanel("none");
-
-      return result;
-    } catch (error) {
-      console.error("submitRequest error:", error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          role: "ai",
-          content:
-            "Maaf, permintaan belum berhasil dikirim. Silakan cek kembali koneksi atau konfigurasi API.",
-        },
-      ]);
-      throw error;
-    } finally {
-      setIsSubmittingRequest(false);
-    }
-  };
+    throw error;
+  } finally {
+    setIsSubmittingRequest(false);
+  }
+};
 
   const shouldShowActionButtons =
     showActionButtons &&
@@ -641,7 +748,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
 
                           {msg.projects && msg.projects.length > 0 && (
                             <div className="mt-2 space-y-2">
-                              {msg.projects.map((proj) => (
+                              {msg.projects?.slice(0, 3).map((proj) => (
                                 <div
                                   key={proj.id}
                                   onClick={() =>
@@ -680,7 +787,11 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                               ))}
 
                               <button
-                                onClick={() => onNavigate("explore")}
+                               onClick={() =>
+    onNavigate("explore", {
+      query: msg.searchQuery,
+    })
+  }
                                 className="w-full py-2 text-xs text-[#2563EB] font-medium flex items-center justify-center gap-1 hover:gap-2 transition-all"
                               >
                                 Lihat semua hasil <ChevronRight size={12} />
@@ -714,19 +825,19 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                 {showSuggestionPanel && (
                   <div className="px-1">
                     <div className="bg-blue-50 border border-blue-100 rounded-2xl p-3">
-                        <div className=" px-2 flex justify-between">
-                      <div className="text-xs font-semibold text-[#1E3A8A] mb-2">
-                        Coba kebutuhan lainnya:
-                      </div>
-                      <button
-                        onClick={() => {
-                          setActionPanel("none");
-                          setHasClickedSuggestions(false);
-                        }}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        <X size={14} />
-                      </button>
+                      <div className=" px-2 flex justify-between">
+                        <div className="text-xs font-semibold text-[#1E3A8A] mb-2">
+                          Coba kebutuhan lainnya:
+                        </div>
+                        <button
+                          onClick={() => {
+                            setActionPanel("none");
+                            setHasClickedSuggestions(false);
+                          }}
+                          className="text-gray-400 hover:text-gray-600"
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {QUICK_PROMPTS.map((prompt) => (
@@ -750,19 +861,18 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                   <div className="px-1">
                     <div className="border border-gray-200 rounded-2xl p-3 space-y-3 bg-white">
                       <div className=" px-2 flex justify-between">
-
-                      <div className="text-sm font-semibold text-[#1E3A8A]">
-                        Buat Permintaan Kebutuhan
-                      </div>
-                      <button
-                        onClick={() => {
-                          setActionPanel("none");
-                          setHasClickedRequest(false);
-                        }}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        <X size={16} />
-                      </button>
+                        <div className="text-sm font-semibold text-[#1E3A8A]">
+                          Buat Permintaan Kebutuhan
+                        </div>
+                        <button
+                          onClick={() => {
+                            setActionPanel("none");
+                            setHasClickedRequest(false);
+                          }}
+                          className="text-gray-400 hover:text-gray-600"
+                        >
+                          <X size={16} />
+                        </button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input

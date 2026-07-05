@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NeedRequestProdiForward;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\Auth;
 
 class NeedRequestProdiForwardController extends Controller
 {
@@ -60,11 +60,12 @@ class NeedRequestProdiForwardController extends Controller
             $validated = $request->validate([
                 'need_request_id' => 'required|exists:need_requests,need_request_id',
                 'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
-                'forwarded_by_user_id' => 'required|exists:users,user_id',
+                'forwarded_by_user_id' => 'nullable|exists:users,id',
                 'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
                 'forwarded_at' => 'required|date'
             ]);
-
+               $user = Auth::user();
+               $validated['forwarded_by_user_id'] = $user->id;
             $data = NeedRequestProdiForward::create($validated);
 
             return $this->successResponse(
@@ -96,7 +97,7 @@ class NeedRequestProdiForwardController extends Controller
             $validated = $request->validate([
                 'need_request_id' => 'required|exists:need_requests,need_request_id',
                 'politeknik_prodi_id' => 'required|exists:politeknik_prodi,politeknik_prodi_id',
-                'forwarded_by_user_id' => 'required|exists:users,user_id',
+                'forwarded_by_user_id' => 'nullable|exists:users,id',
                 'status' => 'required|in:forwarded,accepted,rejected,in_review,completed',
                 'forwarded_at' => 'required|date'
             ]);
