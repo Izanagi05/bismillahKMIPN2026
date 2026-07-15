@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import apiClient from "../../services/api/client";
 import needRequestService from "../../services/needRequestService";
+
 interface Project {
   id: number;
   title: string;
@@ -52,12 +53,6 @@ interface PersistedVokaAIState {
 
 interface VokaAIProps {
   onNavigate: (page: string, data?: any) => void;
-
-  /**
-   * Trigger dari Explore page.
-   * false = tombol Cari Lainnya / Buat Permintaan tidak ditampilkan
-   * true  = tombol ditampilkan
-   */
   showActionButtons?: boolean;
 }
 
@@ -97,111 +92,6 @@ const TOOLTIP_MESSAGES = [
   { emoji: "✨", text: "3.800+ inovasi vokasi siap dieksplor bareng!" },
 ];
 
-const MOCK_RESPONSES: Record<string, Message> = {
-  default: {
-    id: 999,
-    role: "ai",
-    content:
-      "Saya sedang mencari inovasi yang relevan dengan kebutuhan Anda dari database 3.800+ proyek mahasiswa vokasi Indonesia...",
-    projects: [
-      {
-        id: 1,
-        title: "AquaMonitor IoT",
-        campus: "Politeknik Negeri Bandung",
-        trl: 6,
-        match: 94,
-        category: "IoT Pertanian",
-      },
-      {
-        id: 3,
-        title: "CropScan AI",
-        campus: "Politeknik Pertanian Samarinda",
-        trl: 5,
-        match: 87,
-        category: "AgriTech",
-      },
-    ],
-  },
-  umkm: {
-    id: 999,
-    role: "ai",
-    content:
-      "Saya menemukan beberapa inovasi yang relevan untuk kebutuhan UMKM Anda:",
-    projects: [
-      {
-        id: 2,
-        title: "UMKMDigital Suite",
-        campus: "PENS Surabaya",
-        trl: 7,
-        match: 97,
-        category: "Manajemen Bisnis",
-      },
-      {
-        id: 11,
-        title: "EduTrack LMS Vokasi",
-        campus: "Politeknik Harapan Bersama",
-        trl: 7,
-        match: 89,
-        category: "EdTech",
-      },
-    ],
-  },
-  energi: {
-    id: 999,
-    role: "ai",
-    content:
-      "Berikut inovasi di bidang energi dan lingkungan yang kami rekomendasikan:",
-    projects: [
-      {
-        id: 6,
-        title: "EnerSolar MPPT",
-        campus: "Politeknik Negeri Semarang",
-        trl: 6,
-        match: 96,
-        category: "Energi Terbarukan",
-      },
-      {
-        id: 12,
-        title: "CompostBot Otomatis",
-        campus: "Politeknik Negeri Malang",
-        trl: 4,
-        match: 82,
-        category: "Lingkungan",
-      },
-    ],
-  },
-};
-
-// function getAIResponse(query: string): Promise<Message> {
-//   return new Promise((resolve) => {
-//     setTimeout(() => {
-//       const lower = query.toLowerCase();
-//       let response: Message;
-
-//       if (
-//         lower.includes("umkm") ||
-//         lower.includes("bisnis") ||
-//         lower.includes("toko") ||
-//         lower.includes("jualan")
-//       ) {
-//         response = { ...MOCK_RESPONSES.umkm, id: Date.now() };
-//       } else if (
-//         lower.includes("energi") ||
-//         lower.includes("solar") ||
-//         lower.includes("listrik") ||
-//         lower.includes("lingkungan") ||
-//         lower.includes("sampah")
-//       ) {
-//         response = { ...MOCK_RESPONSES.energi, id: Date.now() };
-//       } else {
-//         response = { ...MOCK_RESPONSES.default, id: Date.now() };
-//       }
-
-//       resolve(response);
-//     }, 1500);
-//   });
-// }
-
 function isExpired(savedAt: number) {
   return Date.now() - savedAt > STORAGE_TTL_MS;
 }
@@ -230,6 +120,7 @@ function savePersistedState(state: PersistedVokaAIState) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
+
 function getChatContextFromUrl() {
   if (typeof window === "undefined") {
     return {
@@ -284,6 +175,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const persisted = loadPersistedState();
     if (persisted) {
@@ -299,6 +191,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
 
     setIsHydrated(true);
   }, []);
+
   async function getAIResponse(query: string) {
     const ctx = getChatContextFromUrl();
 
@@ -312,22 +205,10 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
       payload.project_id = ctx.project_id;
     }
 
-    const response = await apiClient.post("/chat", payload);
+    const response: any = await apiClient.post("/chat", payload);
     return response?.data ?? response;
   }
 
-  // useEffect(() => {
-  //   const handleOpen = () => {
-  //     setIsOpen(true);
-  //     setHasNotif(false);
-  //   };
-
-  //   window.addEventListener("VOKA_AI_OPEN", handleOpen);
-
-  //   return () => {
-  //     window.removeEventListener("VOKA_AI_OPEN", handleOpen);
-  //   };
-  // }, []);
   useEffect(() => {
     const handleOpen = () => {
       setIsOpen(true);
@@ -342,7 +223,6 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
             setInput(trigger.query);
           }
         } catch {
-          //
         }
         localStorage.removeItem("VOKA_AI_TRIGGER");
       }
@@ -366,9 +246,13 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
       window.removeEventListener("VOKA_AI_OPEN", handleOpen);
     };
   }, []);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (actionPanel !== "request") {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, actionPanel]);
+
   useEffect(() => {
     if (!isHydrated) return;
 
@@ -424,6 +308,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
     setIsOpen(false);
     setIsMinimized(false);
   };
+
   const sendMessage = async () => {
     if (!input.trim() || isTyping) return;
 
@@ -458,21 +343,13 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
 
       setMessages((prev) => [
         ...prev.filter((m) => !m.isTyping),
-        // {
-        //   id: Date.now(),
-        //   role: "ai",
-        //   content: answerText,
-        //   projects: data?.projects || [],
-        // },
         {
           id: Date.now(),
           role: "ai",
           content: answerText,
-
           projects: (data?.projects || [])
             .sort((a: any, b: any) => (b.match || 0) - (a.match || 0))
             .slice(0, 3),
-
           searchQuery: currentText,
         },
       ]);
@@ -511,54 +388,55 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
     setActionPanel("request");
     setHasClickedRequest(true);
   };
- const submitRequest = async () => {
-  try {
-    setIsSubmittingRequest(true);
 
-    const payload = {
-      nama_pengirim: requestForm.nama_pengirim,
-      email_pengirim: requestForm.email_pengirim,
-      nomor_telepon_pengirim: requestForm.nomor_telepon_pengirim,
-      instansi: requestForm.instansi,
-      deskripsi_masalah: requestForm.deskripsi_masalah,
-      ekspektasi_solusi: requestForm.ekspektasi_solusi,
-      timeline: requestForm.timeline,
-    };
+  const submitRequest = async () => {
+    try {
+      setIsSubmittingRequest(true);
 
-    const result = await needRequestService.create(payload);
+      const payload = {
+        nama_pengirim: requestForm.nama_pengirim,
+        email_pengirim: requestForm.email_pengirim,
+        nomor_telepon_pengirim: requestForm.nomor_telepon_pengirim,
+        instansi: requestForm.instansi,
+        deskripsi_masalah: requestForm.deskripsi_masalah,
+        ekspektasi_solusi: requestForm.ekspektasi_solusi,
+        timeline: requestForm.timeline,
+      };
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        role: "ai",
-        content:
-          "Permintaan Anda berhasil dikirim. Tim kami akan menindaklanjuti secepatnya.",
-      },
-    ]);
+      const result = await needRequestService.create(payload);
 
-    setRequestForm(INITIAL_REQUEST_FORM);
-    setActionPanel("none");
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          role: "ai",
+          content:
+            "Permintaan Anda berhasil dikirim. Tim kami akan menindaklanjuti secepatnya.",
+        },
+      ]);
 
-    return result;
-  } catch (error) {
-    console.error("submitRequest error:", error);
+      setRequestForm(INITIAL_REQUEST_FORM);
+      setActionPanel("none");
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        role: "ai",
-        content:
-          "Maaf, permintaan belum berhasil dikirim. Silakan cek kembali koneksi atau konfigurasi API.",
-      },
-    ]);
+      return result;
+    } catch (error) {
+      console.error("submitRequest error:", error);
 
-    throw error;
-  } finally {
-    setIsSubmittingRequest(false);
-  }
-};
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          role: "ai",
+          content:
+            "Maaf, permintaan belum berhasil dikirim. Silakan cek kembali koneksi atau konfigurasi API.",
+        },
+      ]);
+
+      throw error;
+    } finally {
+      setIsSubmittingRequest(false);
+    }
+  };
 
   const shouldShowActionButtons =
     showActionButtons &&
@@ -569,9 +447,6 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
   const showSuggestionPanel =
     actionPanel === "suggestions" ||
     (hasClickedSuggestions && showActionButtons);
-
-  const showRequestPanel =
-    actionPanel === "request" || (hasClickedRequest && showActionButtons);
 
   return (
     <>
@@ -708,7 +583,7 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
           </div>
 
           {!isMinimized && (
-            <>
+            <div className="flex-1 flex flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {messages.map((msg) => (
                   <div
@@ -787,11 +662,11 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                               ))}
 
                               <button
-                               onClick={() =>
-    onNavigate("explore", {
-      query: msg.searchQuery,
-    })
-  }
+                                onClick={() =>
+                                  onNavigate("explore", {
+                                    query: msg.searchQuery,
+                                  })
+                                }
                                 className="w-full py-2 text-xs text-[#2563EB] font-medium flex items-center justify-center gap-1 hover:gap-2 transition-all"
                               >
                                 Lihat semua hasil <ChevronRight size={12} />
@@ -857,124 +732,6 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                   </div>
                 )}
 
-                {showRequestPanel && (
-                  <div className="px-1">
-                    <div className="border border-gray-200 rounded-2xl p-3 space-y-3 bg-white">
-                      <div className=" px-2 flex justify-between">
-                        <div className="text-sm font-semibold text-[#1E3A8A]">
-                          Buat Permintaan Kebutuhan
-                        </div>
-                        <button
-                          onClick={() => {
-                            setActionPanel("none");
-                            setHasClickedRequest(false);
-                          }}
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                          placeholder="Nama"
-                          value={requestForm.nama_pengirim}
-                          onChange={(e) =>
-                            setRequestForm({
-                              ...requestForm,
-                              nama_pengirim: e.target.value,
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-                        />
-
-                        <input
-                          placeholder="Email"
-                          value={requestForm.email_pengirim}
-                          onChange={(e) =>
-                            setRequestForm({
-                              ...requestForm,
-                              email_pengirim: e.target.value,
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-                        />
-
-                        <input
-                          placeholder="Nomor Telepon"
-                          value={requestForm.nomor_telepon_pengirim}
-                          onChange={(e) =>
-                            setRequestForm({
-                              ...requestForm,
-                              nomor_telepon_pengirim: e.target.value,
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-                        />
-
-                        <input
-                          placeholder="Instansi / Organisasi"
-                          value={requestForm.instansi}
-                          onChange={(e) =>
-                            setRequestForm({
-                              ...requestForm,
-                              instansi: e.target.value,
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-                        />
-                      </div>
-
-                      <textarea
-                        rows={3}
-                        placeholder="Deskripsikan kebutuhan Anda"
-                        value={requestForm.deskripsi_masalah}
-                        onChange={(e) =>
-                          setRequestForm({
-                            ...requestForm,
-                            deskripsi_masalah: e.target.value,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none"
-                      />
-
-                      <textarea
-                        rows={2}
-                        placeholder="Ekspektasi solusi"
-                        value={requestForm.ekspektasi_solusi}
-                        onChange={(e) =>
-                          setRequestForm({
-                            ...requestForm,
-                            ekspektasi_solusi: e.target.value,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none"
-                      />
-
-                      <input
-                        placeholder="Timeline (Opsional)"
-                        value={requestForm.timeline}
-                        onChange={(e) =>
-                          setRequestForm({
-                            ...requestForm,
-                            timeline: e.target.value,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-                      />
-
-                      <button
-                        onClick={submitRequest}
-                        disabled={isSubmittingRequest}
-                        className="w-full py-2.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-medium hover:bg-[#17306f] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {isSubmittingRequest
-                          ? "Mengirim..."
-                          : "Kirim Permintaan"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 <div ref={messagesEndRef} />
               </div>
 
@@ -982,14 +739,14 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                 <div className="flex gap-2 px-4 py-2">
                   <button
                     onClick={openSuggestions}
-                    className="flex-1 px-3 py-2.5 rounded-full border border-gray-200 text-xs text-gray-600 hover:border-[#2563EB]/50 hover:bg-blue-50 hover:text-[#2563EB] transition-all"
+                    className="flex-1 px-3 py-2.5 rounded-full border border-gray-200 text-xs text-gray-600 hover:border-[#2563EB]/50 hover:bg-blue-50 hover:text-[#2563EB] transition-all shadow-sm"
                   >
                     Cari Lainnya
                   </button>
 
                   <button
                     onClick={openRequestForm}
-                    className="flex-1 px-3 py-2.5 rounded-full border border-gray-200 text-xs text-gray-600 hover:border-[#2563EB]/50 hover:bg-blue-50 hover:text-[#2563EB] transition-all"
+                    className="flex-1 px-3 py-2.5 rounded-full border border-[#2563EB] bg-[#2563EB]/5 text-xs text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-all shadow-sm font-medium"
                   >
                     Buat Permintaan
                   </button>
@@ -1022,8 +779,154 @@ export function VokaAI({ onNavigate, showActionButtons = false }: VokaAIProps) {
                   </span>
                 </div>
               </div>
-            </>
+            </div>
           )}
+        </div>
+      )}
+
+      {actionPanel === "request" && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-gray-900/60 backdrop-blur-sm transition-opacity">
+          <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between px-6 py-5 bg-gradient-to-r from-[#1E3A8A] to-[#2563EB]">
+              <div className="flex items-center gap-2">
+                <Sparkles size={20} className="text-white" />
+                <h3 className="text-lg font-semibold text-white">Buat Permintaan Kebutuhan</h3>
+              </div>
+              <button
+                onClick={() => setActionPanel("none")}
+                className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700 ml-1">Nama Lengkap</label>
+                  <input
+                    placeholder="Masukkan nama"
+                    value={requestForm.nama_pengirim}
+                    onChange={(e) =>
+                      setRequestForm({
+                        ...requestForm,
+                        nama_pengirim: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-shadow"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700 ml-1">Email</label>
+                  <input
+                    placeholder="Masukkan email aktif"
+                    value={requestForm.email_pengirim}
+                    onChange={(e) =>
+                      setRequestForm({
+                        ...requestForm,
+                        email_pengirim: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-shadow"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700 ml-1">Nomor Telepon</label>
+                  <input
+                    placeholder="Misal: 08123456789"
+                    value={requestForm.nomor_telepon_pengirim}
+                    onChange={(e) =>
+                      setRequestForm({
+                        ...requestForm,
+                        nomor_telepon_pengirim: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-shadow"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-gray-700 ml-1">Instansi / Organisasi</label>
+                  <input
+                    placeholder="Nama perusahaan atau instansi"
+                    value={requestForm.instansi}
+                    onChange={(e) =>
+                      setRequestForm({
+                        ...requestForm,
+                        instansi: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-shadow"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-gray-700 ml-1">Deskripsi Kebutuhan</label>
+                <textarea
+                  rows={4}
+                  placeholder="Ceritakan detail masalah atau inovasi yang sedang Anda cari..."
+                  value={requestForm.deskripsi_masalah}
+                  onChange={(e) =>
+                    setRequestForm({
+                      ...requestForm,
+                      deskripsi_masalah: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none transition-shadow"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-gray-700 ml-1">Ekspektasi Solusi</label>
+                <textarea
+                  rows={3}
+                  placeholder="Apa hasil akhir yang Anda harapkan?"
+                  value={requestForm.ekspektasi_solusi}
+                  onChange={(e) =>
+                    setRequestForm({
+                      ...requestForm,
+                      ekspektasi_solusi: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none transition-shadow"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-gray-700 ml-1">Timeline (Opsional)</label>
+                <input
+                  placeholder="Berapa lama target pengerjaan inovasi ini?"
+                  value={requestForm.timeline}
+                  onChange={(e) =>
+                    setRequestForm({
+                      ...requestForm,
+                      timeline: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-shadow"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 rounded-b-3xl">
+              <button
+                onClick={() => setActionPanel("none")}
+                className="px-6 py-2.5 rounded-xl text-gray-600 font-medium hover:bg-gray-200 transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                onClick={submitRequest}
+                disabled={isSubmittingRequest}
+                className="px-8 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-medium hover:bg-[#17306f] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md hover:shadow-lg"
+              >
+                {isSubmittingRequest ? "Mengirim..." : "Kirim Permintaan"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
